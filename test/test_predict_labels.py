@@ -1,30 +1,30 @@
+import tempfile
 import unittest
+from os.path import join
 
-from arelight.predict.header import PredictHeader
+from arekit.common.data import const
+
 from arelight.predict.provider import IntPredictProvider
+from arelight.predict.writer_sqlite3 import SQLite3PredictWriter
+from arelight.readers.sqlite import SQliteReader
 from arelight.run.infer import attitude_task_kwargs
 
 
 class TestPredictLabels(unittest.TestCase):
 
-    def test_uint_selects_named_column(self):
-        uint_labels = [1, 2, 0]
+    def test_label_is_a_single_uint(self):
         rows = list(IntPredictProvider.handle_iter(
-            data_it=[(7, 1), (8, 2), (9, 0)],
-            uint_labels=uint_labels))
-        self.assertEqual(PredictHeader.create_header(uint_labels=uint_labels),
-                         ["id", "col_1", "col_2", "col_0"])
-        self.assertEqual(rows[0], [7, "1", "0", "0"])
-        self.assertEqual(rows[1], [8, "0", "1", "0"])
-        self.assertEqual(rows[2], [9, "0", "0", "1"])
+            data_it=[(7, 1), (8, 2), (9, 0)]))
+        self.assertEqual(rows[0], [7, 1])
+        self.assertEqual(rows[1], [8, 2])
+        self.assertEqual(rows[2], [9, 0])
 
     def test_raw_out_is_cast_to_uint(self):
         rows = list(IntPredictProvider.handle_iter(
-            data_it=[(7, " 1 "), (8, '"2"'), (9, "'0'")],
-            uint_labels=[1, 2, 0]))
-        self.assertEqual(rows[0], [7, "1", "0", "0"])
-        self.assertEqual(rows[1], [8, "0", "1", "0"])
-        self.assertEqual(rows[2], [9, "0", "0", "1"])
+            data_it=[(7, " 1 "), (8, '"2"'), (9, "'0'")]))
+        self.assertEqual(rows[0], [7, 1])
+        self.assertEqual(rows[1], [8, 2])
+        self.assertEqual(rows[2], [9, 0])
 
     def test_attitude_prompt_asks_for_label_id(self):
         task = attitude_task_kwargs("u:0,p:1,n:2")

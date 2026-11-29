@@ -6,7 +6,6 @@ from os.path import join
 from arelight.api import _iter_saved_opinions
 from arelight.arekit.api.data_type import DataType
 from arelight.arekit.samples_io import CustomSamplesIO
-from arelight.pipelines.demo.labels.scalers import CustomLabelScaler
 from arelight.pipelines.items.inference_bulkchain import InferenceBulkChainPipelineItem
 from arelight.pipelines.result import PipelineResult
 from arelight.readers.sqlite import SQliteReader
@@ -69,7 +68,6 @@ class TestSavedOpinions(unittest.TestCase):
             create_target_func=lambda data_type: stem,
             reader=SQliteReader(table_name="contents"))
         ctx = PipelineResult({
-            "labels_scaler": CustomLabelScaler(u=0, p=1, n=2),
             "predict_filepath": stem + ".sqlite",
             "predict_reader": SQliteReader(table_name="open_nre_bert"),
             "samples_io": samples_io,

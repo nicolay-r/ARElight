@@ -21,7 +21,7 @@ class TsvPredictWriter(BasePredictWriter):
         self.__f.write(line.encode())
 
     def write(self, header, contents_it, total=None):
-        self.__write(header)
+        self.__write(self.resolve_header(header))
 
         wrapped_it = progress_bar_defined(iterable=contents_it, desc='Writing output (tsv)', unit='rows',
                                           total=total, file=self.__log_out)

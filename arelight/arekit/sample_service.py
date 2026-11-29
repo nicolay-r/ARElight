@@ -1,3 +1,4 @@
+from arekit.common.data import const
 from arekit.common.data.rows_fmt import create_base_column_fmt
 from arekit.common.data.rows_parser import ParsedSampleRow
 from arekit.common.data.storages.base import BaseRowsStorage
@@ -16,11 +17,12 @@ class AREkitSamplesService(object):
 
     @staticmethod
     def _extract_label_from_row(parsed_row):
-        if parsed_row["col_0"] == 1:
+        value = parsed_row[const.LABEL_UINT]
+        if value == 0:
             return NoLabel()
-        elif parsed_row["col_1"] == 1:
+        elif value == 1:
             return PositiveLabel()
-        elif parsed_row["col_2"] == 1:
+        elif value == 2:
             return NegativeLabel()
 
     @staticmethod
@@ -39,7 +41,7 @@ class AREkitSamplesService(object):
 
         column_fmts = [
             create_base_column_fmt(fmt_type="parser"),
-            {"col_0": lambda value: int(value), "col_1": lambda value: int(value), "col_2": lambda value: int(value)}
+            {const.LABEL_UINT: lambda value: int(value)}
         ]
 
         labels_fmt = CustomLabelsFormatter()

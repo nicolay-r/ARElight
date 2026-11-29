@@ -27,10 +27,8 @@ from arelight.data.writers.sqlite_native import SQliteWriter
 from arelight.doc_provider import InMemoryRowsDocProvider
 from arelight.entity import HighligtedEntitiesFormatter
 from arelight.pipelines.data.annot_pairs_nolabel import create_neutral_annotation_pipeline
-from arelight.pipelines.demo.labels.scalers import CustomLabelScaler
 from arelight.pipelines.factory import build_pipeline
 from arelight.pipelines.result import PipelineResult
-from arelight.predict.header import PredictHeader
 from arelight.predict.provider import IntPredictProvider
 from arelight.predict.writer_csv import TsvPredictWriter
 from arelight.predict.writer_sqlite3 import SQLite3PredictWriter
@@ -221,13 +219,7 @@ def create_inference_pipeline(rows_iter, sampling_args, predict_table_name,
             "doc_ids": list(doc_provider.iter_doc_ids())
         })
 
-    labels_fmt = inference_args["settings"].get("labels_fmt", None)
-
-    # Classification task label scaler setup.
-    labels_scl = {a: int(v) for a, v in map(lambda itm: itm.split(":"), labels_fmt.split(','))}
-
     settings.append({
-        "labels_scaler": CustomLabelScaler(**labels_scl),
         # We provide these settings for inference.
         "predict_filepath": collection_target_func(DataType.Test) + predict_extension[inference_writer],
         "samples_io": sampling_engines_setup["arekit"]["samples_io"],
@@ -237,28 +229,12 @@ def create_inference_pipeline(rows_iter, sampling_args, predict_table_name,
     return pipeline, settings
 
 
-def _labels_by_sample_id(predict_storage, uint_labels):
-    label_columns = PredictHeader.create_header(uint_labels=uint_labels, create_id=False)
-    labels = {}
-    for _, row in predict_storage:
-        uint_label = None
-        for label, field_name in zip(uint_labels, label_columns):
-            if int(row[field_name]) > 0:
-                uint_label = label
-                break
-        labels[str(row[const.ID])] = uint_label
-    return labels
-
-
 def _iter_saved_opinions(pipeline_ctx):
     """ Read sampled pairs and the labels written for them. """
-    labels_scaler = pipeline_ctx.provide("labels_scaler")
     predict_storage = pipeline_ctx.provide("predict_reader").read(pipeline_ctx.provide("predict_filepath"))
     samples_io = pipeline_ctx.provide("samples_io")
     samples = samples_io.Reader.read(samples_io.create_target(data_type=DataType.Test))
-
-    uint_labels = [labels_scaler.label_to_uint(label) for label in labels_scaler.ordered_suppoted_labels()]
-    labels_by_id = _labels_by_sample_id(predict_storage, uint_labels)
+    labels_by_id = IntPredictProvider.labels_by_id(predict_storage)
     column_fmts = [create_base_column_fmt(fmt_type="parser")]
 
     for _, sample_row in samples:

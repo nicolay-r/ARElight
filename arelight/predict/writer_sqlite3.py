@@ -17,6 +17,7 @@ class SQLite3PredictWriter(BasePredictWriter):
 
     def write(self, header, contents_it, total=None):
 
+        header = self.resolve_header(header)
         content_header = header[1:]
         SQLite3Service.write_missed(
             columns=content_header,

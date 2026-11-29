@@ -99,6 +99,7 @@ class TestPipelineFromRows(unittest.TestCase):
             merged.update(chunk)
         self.assertNotIn("d3js_collection_name", merged)
         self.assertNotIn("labels_formatter", merged)
+        self.assertNotIn("labels_scaler", merged)
         self.assertTrue(merged["predict_filepath"].endswith(".sqlite"))
 
 
