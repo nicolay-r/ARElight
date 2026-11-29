@@ -52,7 +52,7 @@ from arelight.run.infer import create_sentence_parser
 
 load_dotenv()  # API_TOKEN in .env is read by the inference pipeline
 
-for opinion in iter_opinions(
+iter_opinions = iter_opinions(
     rows_iter=[
         {"id": "request:0", "text": "Barack Obama met Angela Merkel in Berlin."}
         # ... iterator of texts goes here
@@ -92,7 +92,9 @@ for opinion in iter_opinions(
         "provider": IntPredictProvider,
     },
     batch_size=1,
-):
+)
+
+for opinion in iter_opinions:
     print(opinion["source"], opinion["label"], opinion["target"])
 ```
 
