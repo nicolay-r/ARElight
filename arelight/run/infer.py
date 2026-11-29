@@ -15,29 +15,19 @@ from arelight.run.utils_logger import TqdmToLogger, setup_custom_logger
 from arelight.utils import get_event_loop
 
 
-_LABEL_NAMES = {"u": "neutral", "p": "positive", "n": "negative"}
-
-
-def attitude_task_kwargs(labels_fmt):
+def attitude_task_kwargs():
     """ Prompt for this command-line attitude example.
 
-    The model replies with the integer declared in `labels_fmt`.
+    The model replies with one integer: 0 neutral, 1 positive, 2 negative.
     """
     from arekit.common.data.input.providers.text.single import BaseSingleTextProvider
 
-    choices = ", ".join(
-        f"{value} for {_LABEL_NAMES[name]}"
-        for name, value in (item.split(":") for item in labels_fmt.split(","))
-    )
     prompt = (
         f"Given text: {{{BaseSingleTextProvider.TEXT_A}}}"
         "TASK: Classify sentiment attitude of [SUBJECT] to [OBJECT]. "
-        f"Reply with a single integer: {choices}."
+        "Reply with a single integer: 0 for neutral, 1 for positive, 2 for negative."
     )
-    return {
-        "schema": [{"prompt": prompt, "out": "response"}],
-        "labels_fmt": labels_fmt,
-    }
+    return {"schema": [{"prompt": prompt, "out": "response"}]}
 
 
 def create_sentence_parser(framework, language):
@@ -96,7 +86,6 @@ def create_infer_parser():
     parser.add_argument('--inference-writer', dest="inference_writer", type=str, default="sqlite3", choices=["sqlite3", "tsv"])
     # Common parameters.
     parser.add_argument("--docs-limit", dest="docs_limit", type=int, default=None)
-    parser.add_argument("--labels-fmt", dest="labels_fmt", default="u:0,p:1,n:2", type=str)
     parser.add_argument("--device-type", dest="device_type", type=str, default="cpu", help="Device type applicable for launching machine learning models", choices=['cpu', 'cuda'])
     # Logging parameters.
     parser.add_argument('--log-file', dest="log_file", default=None, type=str)
@@ -173,7 +162,7 @@ if __name__ == '__main__':
         },
         inference_args={
             "provider": (args.inference_filename, {"model_name": args.inference_model_name}),
-            "settings": attitude_task_kwargs(args.labels_fmt),
+            "settings": attitude_task_kwargs(),
         },
         writer_args={
             "writer": args.inference_writer,

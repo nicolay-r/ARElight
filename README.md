@@ -84,7 +84,6 @@ iter_opinions = iter_opinions(
                 "prompt": "Given text: {text_a}TASK: Classify sentiment attitude of [SUBJECT] to [OBJECT]. Reply with a single integer: 0 for neutral, 1 for positive, 2 for negative.",
                 "out": "response",
             }],
-            "labels_fmt": "u:0,p:1,n:2",
         },
     },
     writer_args={
@@ -163,10 +162,6 @@ Parameters:
     * `inference-filename` -- Inference implementation filename. Together with `inference-model-name` this is the `(path, kwargs)` model pair. We use `replicate_104.py` from [nlp-thirdgate](https://github.com/nicolay-r/nlp-thirdgate/blob/master/llm/replicate_104.py) by default
     * `inference-model-name` -- Name of the model, passed as `model_name` inside that pair. For the Replicate provider we use: `meta/meta-llama-3-70b-instruct`
     * `inference-writer` -- How to save the output results; by default we use `sqlite3` for storing classified results.
-* `labels-fmt` -- list of the mappings from `label` to integer value; is a `p:1,n:2,u:0` by default, where:
-    * `p` -- positive label, which is mapped to `1`.
-    * `n` -- negative label, which is mapped to `2`.
-    * `u` -- undefined label (optional), which is mapped to `0`.
 * `-o` -- output folder for result collections and demo.
 
 Framework parameters mentioned above as well as their related setups might be omitted.

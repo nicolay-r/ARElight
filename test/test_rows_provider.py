@@ -86,7 +86,7 @@ class TestPipelineFromRows(unittest.TestCase):
                 ner_args={"provider": _FakeNER(), "obj_filter": None, "chunk_limit": 128},
                 inference_args={
                     "provider": _FakeLLM(),
-                    "settings": {"labels_fmt": "u:0,p:1,n:2"},
+                    "settings": {},
                 },
                 writer_args={
                     "writer": "sqlite3",

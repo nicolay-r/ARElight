@@ -27,8 +27,9 @@ class TestPredictLabels(unittest.TestCase):
         self.assertEqual(rows[2], [9, 0])
 
     def test_attitude_prompt_asks_for_label_id(self):
-        task = attitude_task_kwargs("u:0,p:1,n:2")
+        task = attitude_task_kwargs()
         self.assertNotIn("classify_func", task)
+        self.assertNotIn("labels_fmt", task)
         prompt = task["schema"][0]["prompt"]
         self.assertIn("{text_a}", prompt)
         self.assertIn("0 for neutral, 1 for positive, 2 for negative", prompt)
