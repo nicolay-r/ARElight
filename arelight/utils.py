@@ -2,11 +2,9 @@ import asyncio
 import collections
 import csv
 import importlib
-import os
 
 from bulk_chain.api import iter_content
 from bulk_chain.core.utils import dynamic_init
-from dotenv import load_dotenv
 
 
 def auto_import(name):
@@ -42,12 +40,30 @@ def iter_csv_lines(csv_file, column_name, delimiter=","):
             yield row[column_name]
 
 
-def init_llm(class_filepath, model_name="meta/meta-llama-3-70b-instruct"):
-    """ The provider reads `API_TOKEN` from the environment (`.env`). """
-    load_dotenv()
-    return dynamic_init(class_filepath)(
-        api_token=os.environ.get("API_TOKEN"),
-        model_name=model_name)
+def init_provider(spec, **defaults):
+    """ Construct a provider from a path, a `(path, kwargs)` pair, or an instance.
+
+    A path is loaded and called with `defaults`.
+    A pair is loaded and called with `defaults` replaced by `kwargs`.
+    """
+    if isinstance(spec, str):
+        return dynamic_init(spec)(**defaults)
+    if isinstance(spec, tuple):
+        path, params = spec
+        merged = dict(defaults)
+        if params:
+            merged.update(params)
+        return dynamic_init(path)(**merged)
+    return spec
+
+
+def resolve_provider(args, **defaults):
+    """ `provider` may be a path, a `(path, kwargs)` pair, or a ready instance. """
+    if not args or "provider" not in args:
+        return args
+    resolved = dict(args)
+    resolved["provider"] = init_provider(resolved["provider"], **defaults)
+    return resolved
 
 
 def infer_async_batch_it(**kwargs):

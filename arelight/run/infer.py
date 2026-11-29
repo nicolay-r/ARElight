@@ -6,7 +6,6 @@ from os.path import basename, dirname as path_dirname, join
 from dotenv import load_dotenv
 
 from arekit.common.pipeline.base import BasePipelineLauncher
-from bulk_chain.core.utils import dynamic_init
 
 from arelight.api import create_inference_pipeline
 from arelight.const import BULK_CHAIN
@@ -139,21 +138,15 @@ if __name__ == '__main__':
     output_dir = dirname(args.output_template) if dirname(args.output_template) != "" else args.output_template
     collection_target_func = lambda data_type: join(output_dir, "-".join([collection_name, data_type.name.lower()]))
 
-    # Init NER model.
-    ner_model_type = dynamic_init(class_filepath=args.ner_provider)
-
-    # Init Translator model.
-    translate_model = dynamic_init(class_filepath=args.translate_provider) if args.translate_provider is not None else None
-
     ner_types = None if args.ner_types is None else set(args.ner_types.split("|"))
     event_loop = get_event_loop()
     framework, language = args.sentence_parser.split(":")
 
     translator_args = None
-    if translate_model is not None:
+    if args.translate_provider is not None:
         src, dest = (None, None) if args.translate_text is None else args.translate_text.split(":")
         translator_args = {
-            "model": translate_model(),
+            "provider": args.translate_provider,
             "src": src,
             "dest": dest,
         }
@@ -168,18 +161,18 @@ if __name__ == '__main__':
             "terms_per_context": args.terms_per_context,
             "docs_limit": args.docs_limit,
             "synonyms_filepath": args.synonyms_filepath,
+            "sentence_parser": create_sentence_parser(framework=framework, language=language),
         },
         predict_table_name=predict_table_name,
         collection_target_func=collection_target_func,
         translator_args=translator_args,
         ner_args={
-            "model": ner_model_type(model=args.ner_model_name),
+            "provider": (args.ner_provider, {"model": args.ner_model_name}),
             "obj_filter": None if ner_types is None else lambda s_obj: s_obj.ObjectType in ner_types,
             "chunk_limit": 128
         },
         inference_args={
-            "model_name": args.inference_model_name,
-            "class_name": args.inference_filename,
+            "provider": (args.inference_filename, {"model_name": args.inference_model_name}),
             "task_kwargs": attitude_task_kwargs(args.labels_fmt),
         },
         writer_args={
@@ -188,7 +181,6 @@ if __name__ == '__main__':
         tqdm_log_out=tqdm_log_out,
         batch_size=args.batch_size,
         event_loop=event_loop,
-        sentence_parser=create_sentence_parser(framework=framework, language=language),
     )
 
     # Launch application.

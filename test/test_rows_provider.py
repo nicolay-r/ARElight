@@ -1,4 +1,3 @@
-import os
 import tempfile
 import unittest
 from os.path import dirname, join, realpath
@@ -66,30 +65,27 @@ class _FakeNER(object):
     pass
 
 
+class _FakeLLM(object):
+    pass
+
+
 class TestPipelineFromRows(unittest.TestCase):
 
     def test_pipeline_has_no_graph_backend(self):
         with tempfile.TemporaryDirectory() as folder:
-            llm_path = join(folder, "fake_llm.py")
-            with open(llm_path, "w") as handle:
-                handle.write("class FakeLLM:\n"
-                             "    def __init__(self, api_token=None, model_name=None, **kwargs):\n"
-                             "        self.api_token = api_token\n")
-
             pipeline, settings = create_inference_pipeline(
                 rows_iter={"sample:0": "Barack Obama met Angela Merkel in Berlin."},
                 sampling_args={
                     "terms_per_context": 50,
                     "docs_limit": 1,
+                    "sentence_parser": lambda text: [text],
                 },
-                sentence_parser=lambda text: [text],
                 predict_table_name="bulk_chain",
                 collection_target_func=lambda data_type: join(folder, data_type.name.lower()),
                 translator_args=None,
-                ner_args={"model": _FakeNER(), "obj_filter": None, "chunk_limit": 128},
+                ner_args={"provider": _FakeNER(), "obj_filter": None, "chunk_limit": 128},
                 inference_args={
-                    "model_name": "fake",
-                    "class_name": llm_path,
+                    "provider": _FakeLLM(),
                     "task_kwargs": {"labels_fmt": "u:0,p:1,n:2"},
                 },
                 writer_args={

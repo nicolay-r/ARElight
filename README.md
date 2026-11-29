@@ -41,26 +41,18 @@ sh demo/download_providers.sh
 
 # 🚀 API
 
-Pass in-memory rows to `create_inference_pipeline`. Each row has an `id` and a `text`.
+Pass in-memory rows to `iter_opinions`. Each row has an `id` and a `text`.
 
 ```python
 from dotenv import load_dotenv
-from arekit.common.pipeline.base import BasePipelineLauncher
 
-from arelight.api import create_inference_pipeline
+from arelight.api import iter_opinions
 from arelight.predict.provider import IntPredictProvider
-from arelight.pipelines.result import PipelineResult
 from arelight.run.infer import create_sentence_parser
-from arelight.run.utils import merge_dictionaries
-from arelight.utils import get_event_loop
-
-from bulk_chain.core.utils import dynamic_init
 
 load_dotenv()  # API_TOKEN in .env is read by the inference pipeline
 
-event_loop = get_event_loop()
-
-pipeline, settings = create_inference_pipeline(
+for opinion in iter_opinions(
     rows_iter=[
         {"id": "request:0", "text": "Barack Obama met Angela Merkel in Berlin."}
         # ... iterator of texts goes here
@@ -68,26 +60,25 @@ pipeline, settings = create_inference_pipeline(
     sampling_args={
         "terms_per_context": 50,
         "docs_limit": 1,
+        "sentence_parser": create_sentence_parser(framework="nltk", language="english"),
     },
-    sentence_parser=create_sentence_parser(framework="nltk", language="english"),
     predict_table_name="bulk_chain",
     collection_target_func=lambda data_type: f"./output/test_samples-{data_type.name.lower()}",
     # Translate the document text. These kwargs are forwarded to the translator.
     translator_args={
-        "model": dynamic_init("demo/googletrans_402.py")(),
+        "provider": "demo/googletrans_402.py",
         "src": "auto",
         "dest": "en",
     },
     # Find named entities to relate.
     ner_args={
-        "model": dynamic_init("demo/dp_130.py")(model="ner_ontonotes_bert_mult"),
+        "provider": ("demo/dp_130.py", {"model": "ner_ontonotes_bert_mult"}),
         "obj_filter": lambda s_obj: s_obj.ObjectType in ["ORG", "PERSON", "LOC", "GPE"],
         "chunk_limit": 128,
     },
     # Classify the attitude between those entities.
     inference_args={
-        "model_name": "meta/meta-llama-3-70b-instruct",
-        "class_name": "demo/replicate_104.py",
+        "provider": ("demo/replicate_104.py", {"model_name": "meta/meta-llama-3-70b-instruct"}),
         "task_kwargs": {
             "schema": [{
                 "prompt": "Given text: {text_a}TASK: Classify sentiment attitude of [SUBJECT] to [OBJECT]. Reply with a single integer: 0 for neutral, 1 for positive, 2 for negative.",
@@ -95,19 +86,14 @@ pipeline, settings = create_inference_pipeline(
             }],
             "labels_fmt": "u:0,p:1,n:2",
         },
+    },
     writer_args={
         "writer": "sqlite3",
         "provider": IntPredictProvider,
     },
     batch_size=1,
-    event_loop=event_loop,
-)
-
-# Launch Pipeline
-BasePipelineLauncher.run(
-    pipeline=pipeline,
-    pipeline_ctx=PipelineResult(merge_dictionaries(settings)),
-    has_input=False)
+):
+    print(opinion["source"], opinion["label"], opinion["target"])
 ```
 
 # CLI
@@ -156,7 +142,7 @@ Parameters:
         * `csv-column` -- name of the column in CSV file.
     * `collection-name` -- name of the result files based on sampled documents.
     * `terms-per-context` -- total amount of words for a single sample.
-    * `sentence-parser` -- parser utilized for document split into sentences. `nltk` is provided by [demo/nltk.py](demo/nltk.py) and passed into the pipeline as a callable.
+    * `sentence-parser` -- parser utilized for document split into sentences. `nltk` is provided by [demo/nltk.py](demo/nltk.py) and passed into the sampling arguments as a callable.
     * `synonyms-filepath` -- text file with listed synonymous entries, grouped by lines. [[example]](https://github.com/nicolay-r/RuSentRel/blob/master/synonyms.txt).
     * `stemmer` -- for words lemmatization (optional); we support [[PyMystem]](https://pypi.org/project/pymystem3/).
     * NER parameters:  
@@ -172,8 +158,8 @@ Parameters:
       * `translate-text` -- (optional) source and target language supported by backend, separated by `:`.
 * `bulk_chain` -- LLM framework, utilized for relations classification) [[bulk-chain]](https://github.com/nicolay-r/bulk-chain)
     * `API_TOKEN` in `.env` -- API key, loaded with `python-dotenv` inside the inference pipeline. It is not an `inference_args` field.
-    * `inference-filename` -- Inference implemenation filename; passed through as `class_name`. We use `replicate_104.py` from [nlp-thirdgate](https://github.com/nicolay-r/nlp-thirdgate/blob/master/llm/replicate_104.py) by default
-    * `inference-model-name` -- Name of the model, passed through as `model_name`. For the Replicate provider we use: `meta/meta-llama-3-70b-instruct`
+    * `inference-filename` -- Inference implementation filename. Together with `inference-model-name` this is the `(path, kwargs)` model pair. We use `replicate_104.py` from [nlp-thirdgate](https://github.com/nicolay-r/nlp-thirdgate/blob/master/llm/replicate_104.py) by default
+    * `inference-model-name` -- Name of the model, passed as `model_name` inside that pair. For the Replicate provider we use: `meta/meta-llama-3-70b-instruct`
     * `inference-writer` -- How to save the output results; by default we use `sqlite3` for storing classified results.
 * `labels-fmt` -- list of the mappings from `label` to integer value; is a `p:1,n:2,u:0` by default, where:
     * `p` -- positive label, which is mapped to `1`.

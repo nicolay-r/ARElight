@@ -3,14 +3,14 @@ import logging
 from arekit.common.pipeline.items.base import BasePipelineItem
 
 from arelight.arekit.api.data_type import DataType
-from arelight.utils import init_llm, infer_async_batch_it
+from arelight.utils import infer_async_batch_it
 
 
 class InferenceBulkChainPipelineItem(BasePipelineItem):
 
-    def __init__(self, class_name, model_name, task_kwargs, **kwargs):
+    def __init__(self, task_kwargs, provider, **kwargs):
         super(InferenceBulkChainPipelineItem, self).__init__(**kwargs)
-        self.__model = init_llm(class_filepath=class_name, model_name=model_name)
+        self.__model = provider
         self.__task_kwargs = task_kwargs
 
         logging.getLogger("httpcore").setLevel(logging.WARNING)

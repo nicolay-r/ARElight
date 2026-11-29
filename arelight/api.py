@@ -1,8 +1,15 @@
+import os
+
+from dotenv import load_dotenv
+
 from arekit.common.data import const
 from arekit.common.data.const import ID
+from arekit.common.data.rows_fmt import create_base_column_fmt
+from arekit.common.data.rows_parser import ParsedSampleRow
 from arekit.common.docs.entities_grouping import EntitiesGroupingPipelineItem
 from arekit.common.labels.base import NoLabel
 from arekit.common.labels.scaler.single import SingleLabelScaler
+from arekit.common.pipeline.base import BasePipelineLauncher
 from arekit.common.synonyms.grouping import SynonymsCollectionValuesGroupingProviders
 from arekit.common.utils import split_by_whitespaces
 from arekit.contrib.utils.data.storages.row_cache import RowCacheStorage
@@ -12,6 +19,7 @@ from bulk_translate.src.pipeline.translator import MLTextTranslatorPipelineItem
 
 from arelight.arekit.api.data_type import DataType
 from arelight.arekit.indexed_entity import IndexedEntity
+from arelight.arekit.parsed_row_service import ParsedSampleRowExtraService
 from arelight.arekit.samples_io import CustomSamplesIO
 from arelight.arekit.utils_translator import string_terms_to_list
 from arelight.const import BULK_CHAIN
@@ -21,14 +29,16 @@ from arelight.entity import HighligtedEntitiesFormatter
 from arelight.pipelines.data.annot_pairs_nolabel import create_neutral_annotation_pipeline
 from arelight.pipelines.demo.labels.scalers import CustomLabelScaler
 from arelight.pipelines.factory import build_pipeline
+from arelight.pipelines.result import PipelineResult
+from arelight.predict.header import PredictHeader
 from arelight.predict.provider import IntPredictProvider
 from arelight.predict.writer_csv import TsvPredictWriter
 from arelight.predict.writer_sqlite3 import SQLite3PredictWriter
 from arelight.readers.csv_pd import PandasCsvReader
 from arelight.readers.sqlite import SQliteReader
-from arelight.run.utils import iter_group_values
+from arelight.run.utils import iter_group_values, merge_dictionaries
 from arelight.samplers.cropped import create_prompted_sample_provider
-from arelight.utils import flatten, get_event_loop
+from arelight.utils import flatten, get_event_loop, resolve_provider
 
 
 def __setup_text_parser_pipeline(text_translator_func, entity_parser_func, synonyms):
@@ -62,13 +72,18 @@ def _whole_text(text):
     return [text]
 
 
+def _sentence_parser(sampling_args):
+    parser = None if not sampling_args else sampling_args.get("sentence_parser")
+    return _whole_text if parser is None else parser
+
+
 def __translator_pipeline(translator_args, event_loop):
     args = dict(translator_args)
-    model = args.pop("model")
+    provider = args.pop("provider")
     do_translate_entity = args.pop("do_translate_entity", False)
     return [
         MLTextTranslatorPipelineItem(
-            batch_translate_model=model.get_func(
+            batch_translate_model=provider.get_func(
                 **(args | {"event_loop": event_loop})
             ),
             do_translate_entity=do_translate_entity,
@@ -80,11 +95,14 @@ def __translator_pipeline(translator_args, event_loop):
 def create_inference_pipeline(rows_iter, sampling_args, predict_table_name,
                               collection_target_func, translator_args,
                               ner_args, inference_args, writer_args=None,
-                              tqdm_log_out=None, batch_size=1, event_loop=None,
-                              sentence_parser=None):
+                              tqdm_log_out=None, batch_size=1, event_loop=None):
 
 
     event_loop = get_event_loop() if event_loop is None else event_loop
+    load_dotenv()
+    ner_args = resolve_provider(ner_args)
+    translator_args = resolve_provider(translator_args)
+    inference_args = resolve_provider(inference_args, api_token=os.environ.get("API_TOKEN"))
 
     predict_extension = {
         "tsv": ".tsv.gz",
@@ -126,9 +144,11 @@ def create_inference_pipeline(rows_iter, sampling_args, predict_table_name,
             id_assigner=IdAssigner(),
             # It is important to provide the correct type (see AREkit #575)
             create_entity_func=lambda value, e_type, entity_id: IndexedEntity(value=value, e_type=e_type, entity_id=entity_id),
-            # Pre-processing function for the text.
-            src_func=lambda text: ner_args.get("src_func", split_by_whitespaces)(text),
-            **ner_args)
+            # The named-entity backend expects the constructed object as `model`.
+            model=ner_args["provider"],
+            obj_filter=ner_args.get("obj_filter"),
+            chunk_limit=ner_args.get("chunk_limit", 128),
+            src_func=lambda text: ner_args.get("src_func", split_by_whitespaces)(text))
     }
 
     writer_args = {} if writer_args is None else writer_args
@@ -176,10 +196,10 @@ def create_inference_pipeline(rows_iter, sampling_args, predict_table_name,
             text_translator_func=text_translator_setup["ml-based" if translator_args else None],
             entity_parser_func=entity_parsers["bulk-ner"])
 
-        # Sentence splitting is optional and supplied by the caller.
+        # Sentence splitting is optional and lives in the sampling arguments.
         # TODO. Sentence parser: concept of text structuring? / sentence / paragraphs etc.
         # TODO. We can disable that feature by default / or consider chunking_args (optional).
-        content_to_sentences = _whole_text if sentence_parser is None else sentence_parser
+        content_to_sentences = _sentence_parser(sampling_args)
 
         # The in-memory provider keeps one dict of document id to text.
         doc_provider = InMemoryRowsDocProvider(
@@ -215,3 +235,53 @@ def create_inference_pipeline(rows_iter, sampling_args, predict_table_name,
     })
 
     return pipeline, settings
+
+
+def _labels_by_sample_id(predict_storage, uint_labels):
+    label_columns = PredictHeader.create_header(uint_labels=uint_labels, create_id=False)
+    labels = {}
+    for _, row in predict_storage:
+        uint_label = None
+        for label, field_name in zip(uint_labels, label_columns):
+            if int(row[field_name]) > 0:
+                uint_label = label
+                break
+        labels[str(row[const.ID])] = uint_label
+    return labels
+
+
+def _iter_saved_opinions(pipeline_ctx):
+    """ Read sampled pairs and the labels written for them. """
+    labels_scaler = pipeline_ctx.provide("labels_scaler")
+    predict_storage = pipeline_ctx.provide("predict_reader").read(pipeline_ctx.provide("predict_filepath"))
+    samples_io = pipeline_ctx.provide("samples_io")
+    samples = samples_io.Reader.read(samples_io.create_target(data_type=DataType.Test))
+
+    uint_labels = [labels_scaler.label_to_uint(label) for label in labels_scaler.ordered_suppoted_labels()]
+    labels_by_id = _labels_by_sample_id(predict_storage, uint_labels)
+    column_fmts = [create_base_column_fmt(fmt_type="parser")]
+
+    for _, sample_row in samples:
+        parsed_row = ParsedSampleRow(sample_row, columns_fmts=column_fmts, no_value_func=lambda: None)
+        yield {
+            "id": sample_row.get(const.ID),
+            "doc_id": sample_row.get(const.DOC_ID),
+            "text": sample_row.get(const.TEXT),
+            "source": ParsedSampleRowExtraService.calc("SourceValue", parsed_row=parsed_row),
+            "target": ParsedSampleRowExtraService.calc("TargetValue", parsed_row=parsed_row),
+            "source_type": ParsedSampleRowExtraService.calc("SourceType", parsed_row=parsed_row),
+            "target_type": ParsedSampleRowExtraService.calc("TargetType", parsed_row=parsed_row),
+            "label": labels_by_id.get(str(sample_row.get(const.ID))),
+        }
+
+
+def iter_opinions(**kwargs):
+    """ Run the inference pipeline and yield one opinion per sampled pair. """
+    pipeline, settings = create_inference_pipeline(**kwargs)
+
+    pipeline_ctx = BasePipelineLauncher.run(
+        pipeline=pipeline,
+        pipeline_ctx=PipelineResult(merge_dictionaries(settings)),
+        has_input=False)
+
+    yield from _iter_saved_opinions(pipeline_ctx)
