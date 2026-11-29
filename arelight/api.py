@@ -158,12 +158,12 @@ def create_inference_pipeline(rows_iter, sampling_args, predict_table_name,
     infer_engines_setup = {
         None: {},
         BULK_CHAIN: {
-            **inference_args,
+            "provider": inference_args["provider"],
             "task_kwargs": {
                 "default_id_column": ID,
                 "batch_size": batch_size,
                 "event_loop": event_loop,
-            } | inference_args.get("task_kwargs", {}),
+            } | inference_args["settings"],
         },
     }
 
@@ -221,7 +221,7 @@ def create_inference_pipeline(rows_iter, sampling_args, predict_table_name,
             "doc_ids": list(doc_provider.iter_doc_ids())
         })
 
-    labels_fmt = inference_args['task_kwargs'].get("labels_fmt", None)
+    labels_fmt = inference_args["settings"].get("labels_fmt", None)
 
     # Classification task label scaler setup.
     labels_scl = {a: int(v) for a, v in map(lambda itm: itm.split(":"), labels_fmt.split(','))}

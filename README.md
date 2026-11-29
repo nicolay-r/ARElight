@@ -79,7 +79,7 @@ for opinion in iter_opinions(
     # Classify the attitude between those entities.
     inference_args={
         "provider": ("demo/replicate_104.py", {"model_name": "meta/meta-llama-3-70b-instruct"}),
-        "task_kwargs": {
+        "settings": {
             "schema": [{
                 "prompt": "Given text: {text_a}TASK: Classify sentiment attitude of [SUBJECT] to [OBJECT]. Reply with a single integer: 0 for neutral, 1 for positive, 2 for negative.",
                 "out": "response",

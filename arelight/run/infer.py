@@ -173,7 +173,7 @@ if __name__ == '__main__':
         },
         inference_args={
             "provider": (args.inference_filename, {"model_name": args.inference_model_name}),
-            "task_kwargs": attitude_task_kwargs(args.labels_fmt),
+            "settings": attitude_task_kwargs(args.labels_fmt),
         },
         writer_args={
             "writer": args.inference_writer,
