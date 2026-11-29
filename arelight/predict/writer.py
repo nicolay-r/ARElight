@@ -2,7 +2,7 @@ from arekit.common.data import const
 
 
 # Fixed schema once predictions are a single integer, not a one-hot row.
-DEFAULT_PREDICT_HEADER = [const.ID, const.LABEL_UINT]
+DEFAULT_PREDICT_HEADER = [const.ID, "label_uint"]
 
 
 class BasePredictWriter(object):

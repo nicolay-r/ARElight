@@ -23,7 +23,7 @@ class IntPredictProvider(object):
         assert(isinstance(predict_data, BaseRowsStorage))
 
         for res_ind, row in predict_data:
-            label = IntPredictProvider._to_uint(row[const.LABEL_UINT])
+            label = IntPredictProvider._to_uint(row["label_uint"])
             if keep_ind:
                 yield res_ind, label
             else:
@@ -35,5 +35,5 @@ class IntPredictProvider(object):
 
         labels = {}
         for _, row in predict_data:
-            labels[str(row[const.ID])] = IntPredictProvider._to_uint(row[const.LABEL_UINT])
+            labels[str(row[const.ID])] = IntPredictProvider._to_uint(row["label_uint"])
         return labels
