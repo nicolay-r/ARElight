@@ -47,7 +47,6 @@ Pass in-memory rows to `iter_opinions`. Each row has an `id` and a `text`.
 from dotenv import load_dotenv
 
 from arelight.api import iter_opinions
-from arelight.predict.provider import IntPredictProvider
 from arelight.run.infer import create_sentence_parser
 
 load_dotenv()  # API_TOKEN in .env is read by the inference pipeline
@@ -88,7 +87,6 @@ iter_opinions = iter_opinions(
     },
     writer_args={
         "writer": "tsv",
-        "provider": IntPredictProvider,
     },
     batch_size=1,
 )

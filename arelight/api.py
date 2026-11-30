@@ -29,7 +29,6 @@ from arelight.entity import HighligtedEntitiesFormatter
 from arelight.pipelines.data.annot_pairs_nolabel import create_neutral_annotation_pipeline
 from arelight.pipelines.factory import build_pipeline
 from arelight.pipelines.result import PipelineResult
-from arelight.predict.provider import IntPredictProvider
 from arelight.predict.writer_csv import TsvPredictWriter
 from arelight.readers.csv_pd import PandasCsvReader
 from arelight.readers.sqlite import SQliteReader
@@ -142,7 +141,13 @@ def create_inference_pipeline(rows_iter, sampling_args, predict_filepath,
 
     writer_args = {} if writer_args is None else writer_args
     inference_writer = writer_args.get("writer", "tsv")
-    predict_provider = writer_args.get("provider", IntPredictProvider)
+    predict_provider = writer_args.get("provider")
+    if isinstance(inference_writer, str):
+        predict_writer = predict_writers[inference_writer]
+        predict_reader = predict_readers[inference_writer]
+    else:
+        predict_writer = inference_writer
+        predict_reader = writer_args["reader"]
 
     infer_engines_setup = {
         None: {},
@@ -159,7 +164,7 @@ def create_inference_pipeline(rows_iter, sampling_args, predict_filepath,
     pipeline = build_pipeline(
         sampling_engines={key: sampling_engines_setup[key] for key in ["arekit"]},
         infer_engines={key: infer_engines_setup[key] for key in [BULK_CHAIN]},
-        inference_writer=predict_writers[inference_writer],
+        inference_writer=predict_writer,
         predict_provider=predict_provider)
 
     # Settings.
@@ -214,7 +219,7 @@ def create_inference_pipeline(rows_iter, sampling_args, predict_filepath,
         # We provide these settings for inference.
         "predict_filepath": predict_filepath,
         "samples_io": sampling_engines_setup["arekit"]["samples_io"],
-        "predict_reader": predict_readers[inference_writer]
+        "predict_reader": predict_reader
     })
 
     return pipeline, settings
@@ -225,7 +230,10 @@ def _iter_saved_opinions(pipeline_ctx):
     predict_storage = pipeline_ctx.provide("predict_reader").read(pipeline_ctx.provide("predict_filepath"))
     samples_io = pipeline_ctx.provide("samples_io")
     samples = samples_io.Reader.read(samples_io.create_target(data_type=DataType.Test))
-    labels_by_id = IntPredictProvider.labels_by_id(predict_storage)
+    labels_by_id = {
+        str(row[const.ID]): row["label_uint"]
+        for _, row in predict_storage
+    }
     column_fmts = [create_base_column_fmt(fmt_type="parser")]
 
     for _, sample_row in samples:

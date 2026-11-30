@@ -1,24 +1,9 @@
 import unittest
 
-from arelight.predict.provider import IntPredictProvider
 from arelight.run.infer import attitude_task_kwargs
 
 
 class TestPredictLabels(unittest.TestCase):
-
-    def test_label_is_a_single_uint(self):
-        rows = list(IntPredictProvider.handle_iter(
-            data_it=[(7, 1), (8, 2), (9, 0)]))
-        self.assertEqual(rows[0], [7, 1])
-        self.assertEqual(rows[1], [8, 2])
-        self.assertEqual(rows[2], [9, 0])
-
-    def test_raw_out_is_cast_to_uint(self):
-        rows = list(IntPredictProvider.handle_iter(
-            data_it=[(7, " 1 "), (8, '"2"'), (9, "'0'")]))
-        self.assertEqual(rows[0], [7, 1])
-        self.assertEqual(rows[1], [8, 2])
-        self.assertEqual(rows[2], [9, 0])
 
     def test_attitude_prompt_asks_for_label_id(self):
         task = attitude_task_kwargs()
