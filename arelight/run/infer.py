@@ -150,8 +150,9 @@ if __name__ == '__main__':
             "docs_limit": args.docs_limit,
             "synonyms_filepath": args.synonyms_filepath,
             "sentence_parser": create_sentence_parser(framework=framework, language=language),
+            "collection_target_func": collection_target_func,
         },
-        collection_target_func=collection_target_func,
+        predict_filepath=join(output_dir, "-".join([collection_name, "test"])) + ".tsv.gz",
         translator_args=translator_args,
         ner_args={
             "provider": (args.ner_provider, {"model": args.ner_model_name}),

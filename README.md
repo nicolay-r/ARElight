@@ -61,8 +61,9 @@ iter_opinions = iter_opinions(
         "terms_per_context": 50,
         "docs_limit": 1,
         "sentence_parser": create_sentence_parser(framework="nltk", language="english"),
+        "collection_target_func": lambda data_type: f"./output/test_samples-{data_type.name.lower()}",
     },
-    collection_target_func=lambda data_type: f"./output/test_samples-{data_type.name.lower()}",
+    predict_filepath="./output/test_samples-test.tsv.gz",
     # Translate the document text. These kwargs are forwarded to the translator.
     translator_args={
         "provider": "demo/googletrans_402.py",

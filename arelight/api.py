@@ -89,7 +89,7 @@ def __translator_pipeline(translator_args, event_loop):
     ]
 
 
-def create_inference_pipeline(rows_iter, sampling_args, collection_target_func,
+def create_inference_pipeline(rows_iter, sampling_args, predict_filepath,
                               translator_args, ner_args, inference_args, writer_args=None,
                               tqdm_log_out=None, batch_size=1, event_loop=None):
 
@@ -99,10 +99,6 @@ def create_inference_pipeline(rows_iter, sampling_args, collection_target_func,
     ner_args = resolve_provider(ner_args)
     translator_args = resolve_provider(translator_args)
     inference_args = resolve_provider(inference_args, api_token=os.environ.get("API_TOKEN"))
-
-    predict_extension = {
-        "tsv": ".tsv.gz",
-    }
 
     predict_readers = {
         "tsv": PandasCsvReader(compression='infer'),
@@ -121,7 +117,7 @@ def create_inference_pipeline(rows_iter, sampling_args, collection_target_func,
                 is_entity_func=lambda term: isinstance(term, IndexedEntity),
                 entity_group_ind_func=lambda entity: entity.GroupIndex,
                 crop_window=sampling_args.get("terms_per_context", None)),
-            "samples_io": CustomSamplesIO(create_target_func=collection_target_func,
+            "samples_io": CustomSamplesIO(create_target_func=sampling_args.get("collection_target_func"),
                                           reader=SQliteReader(table_name="contents"),
                                           writer=SQliteWriter(table_name="contents")),
             "storage": RowCacheStorage(
@@ -216,7 +212,7 @@ def create_inference_pipeline(rows_iter, sampling_args, collection_target_func,
 
     settings.append({
         # We provide these settings for inference.
-        "predict_filepath": collection_target_func(DataType.Test) + predict_extension[inference_writer],
+        "predict_filepath": predict_filepath,
         "samples_io": sampling_engines_setup["arekit"]["samples_io"],
         "predict_reader": predict_readers[inference_writer]
     })

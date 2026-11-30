@@ -73,14 +73,16 @@ class TestPipelineFromRows(unittest.TestCase):
 
     def test_pipeline_has_no_graph_backend(self):
         with tempfile.TemporaryDirectory() as folder:
+            predict_filepath = join(folder, "test.tsv.gz")
             pipeline, settings = create_inference_pipeline(
                 rows_iter={"sample:0": "Barack Obama met Angela Merkel in Berlin."},
                 sampling_args={
                     "terms_per_context": 50,
                     "docs_limit": 1,
                     "sentence_parser": lambda text: [text],
+                    "collection_target_func": lambda data_type: join(folder, data_type.name.lower()),
                 },
-                collection_target_func=lambda data_type: join(folder, data_type.name.lower()),
+                predict_filepath=predict_filepath,
                 translator_args=None,
                 ner_args={"provider": _FakeNER(), "obj_filter": None, "chunk_limit": 128},
                 inference_args={
@@ -99,7 +101,7 @@ class TestPipelineFromRows(unittest.TestCase):
         self.assertNotIn("d3js_collection_name", merged)
         self.assertNotIn("labels_formatter", merged)
         self.assertNotIn("labels_scaler", merged)
-        self.assertTrue(merged["predict_filepath"].endswith(".tsv.gz"))
+        self.assertEqual(merged["predict_filepath"], predict_filepath)
 
 
 if __name__ == "__main__":
