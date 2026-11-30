@@ -67,10 +67,20 @@ def resolve_provider(args, **defaults):
 
 
 def infer_async_batch_it(**kwargs):
-    c = iter_content(infer_mode="batch_async", **kwargs)
-    for batch in c:
-        for record in batch:
-            yield record
+    """ Yield one completed row per sample.
+
+    bulk-chain selects the call style from ``async_mode`` and ``batch_size``.
+    A batch is a list of rows. One sample comes back as a single row.
+    This is a bulk-chain API limitation till version 1.3.1
+    """
+    settings = dict(kwargs)
+    settings.pop("infer_mode", None)
+    settings.setdefault("async_mode", True)
+    for item in iter_content(**settings):
+        if isinstance(item, list):
+            yield from item
+        else:
+            yield item
 
 
 def batch_iter(arr, block_size):
