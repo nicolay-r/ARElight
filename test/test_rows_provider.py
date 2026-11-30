@@ -79,7 +79,6 @@ class TestPipelineFromRows(unittest.TestCase):
                 sampling_args={
                     "terms_per_context": 50,
                     "docs_limit": 1,
-                    "sentence_parser": lambda text: [text],
                     "collection_target_func": lambda data_type: join(folder, data_type.name.lower()),
                 },
                 predict_filepath=predict_filepath,

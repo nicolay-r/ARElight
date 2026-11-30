@@ -69,8 +69,14 @@ def _whole_text(text):
 
 
 def _sentence_parser(sampling_args):
-    parser = None if not sampling_args else sampling_args.get("sentence_parser")
-    return _whole_text if parser is None else parser
+    parser = None if not sampling_args else sampling_args.get("parser")
+    if parser is None:
+        return _whole_text
+    if isinstance(parser, dict):
+        parser = resolve_provider(parser).get("provider", parser)
+    if callable(parser):
+        return parser
+    return parser.parse
 
 
 def __translator_pipeline(translator_args, event_loop):
@@ -190,9 +196,6 @@ def create_inference_pipeline(rows_iter, sampling_args, predict_filepath,
             text_translator_func=text_translator_setup["ml-based" if translator_args else None],
             entity_parser_func=entity_parsers["bulk-ner"])
 
-        # Sentence splitting is optional and lives in the sampling arguments.
-        # TODO. Sentence parser: concept of text structuring? / sentence / paragraphs etc.
-        # TODO. We can disable that feature by default / or consider chunking_args (optional).
         content_to_sentences = _sentence_parser(sampling_args)
 
         # The in-memory provider keeps one dict of document id to text.

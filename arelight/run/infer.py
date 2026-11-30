@@ -1,5 +1,4 @@
 import argparse
-from importlib.util import module_from_spec, spec_from_file_location
 from ntpath import dirname
 from os.path import basename, dirname as path_dirname, join
 
@@ -30,16 +29,25 @@ def attitude_task_kwargs():
     return {"schema": [{"prompt": prompt, "out": "response"}]}
 
 
+class _LineSplit(object):
+    """ One entry per line. """
+
+    def parse(self, text):
+        return [t.strip() for t in text.split("\n")]
+
+
 def create_sentence_parser(framework, language):
-    """ Build a sentence splitter. NLTK lives in `demo/nltk.py`, outside the library. """
+    """ Provider args for a sentence splitter.
+
+    ``nltk`` loads the class in ``demo/nltk_provider.py``. ``parse`` returns the sentences.
+    ``language`` is passed into that class.
+    """
     if framework == "linesplit":
-        return lambda text: [t.strip() for t in text.split('\n')]
+        return {"provider": _LineSplit()}
     if framework == "nltk":
-        demo_nltk = join(path_dirname(path_dirname(path_dirname(__file__))), "demo", "nltk.py")
-        spec = spec_from_file_location("arelight_demo_nltk", demo_nltk)
-        module = module_from_spec(spec)
-        spec.loader.exec_module(module)
-        return module.tokenize(language)
+        # Source checkout: <repo>/arelight/run/infer.py -> <repo>/demo/nltk_provider.py.
+        demo_nltk = join(path_dirname(path_dirname(path_dirname(__file__))), "demo", "nltk_provider.py")
+        return {"provider": (demo_nltk, {"language": language})}
     raise Exception("Framework `{}` is not supported".format(framework))
 
 
@@ -149,7 +157,7 @@ if __name__ == '__main__':
             "terms_per_context": args.terms_per_context,
             "docs_limit": args.docs_limit,
             "synonyms_filepath": args.synonyms_filepath,
-            "sentence_parser": create_sentence_parser(framework=framework, language=language),
+            "parser": create_sentence_parser(framework=framework, language=language),
             "collection_target_func": collection_target_func,
         },
         predict_filepath=join(output_dir, "-".join([collection_name, "test"])) + ".tsv.gz",

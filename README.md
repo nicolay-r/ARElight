@@ -47,7 +47,6 @@ Pass in-memory rows to `iter_opinions`. Each row has an `id` and a `text`.
 from dotenv import load_dotenv
 
 from arelight.api import iter_opinions
-from arelight.run.infer import create_sentence_parser
 
 load_dotenv()  # API_TOKEN in .env is read by the inference pipeline
 
@@ -59,7 +58,9 @@ iter_opinions = iter_opinions(
     sampling_args={
         "terms_per_context": 50,
         "docs_limit": 1,
-        "sentence_parser": create_sentence_parser(framework="nltk", language="english"),
+        "parser": {
+            "provider": ("demo/nltk_provider.py", {"language": "english"}),
+        },
         "collection_target_func": lambda data_type: f"./output/test_samples-{data_type.name.lower()}",
     },
     predict_filepath="./output/test_samples-test.tsv.gz",
@@ -141,7 +142,7 @@ Parameters:
         * `csv-column` -- name of the column in CSV file.
     * `collection-name` -- name of the result files based on sampled documents.
     * `terms-per-context` -- total amount of words for a single sample.
-    * `sentence-parser` -- parser utilized for document split into sentences. `nltk` is provided by [demo/nltk.py](demo/nltk.py) and passed into the sampling arguments as a callable.
+    * `sentence-parser` -- `nltk:english` or `nltk:russian`. This loads [demo/nltk_provider.py](demo/nltk_provider.py). In the API the same splitter is a `parser` provider, and `parse` returns the list of sentences.
     * `synonyms-filepath` -- text file with listed synonymous entries, grouped by lines. [[example]](https://github.com/nicolay-r/RuSentRel/blob/master/synonyms.txt).
     * `stemmer` -- for words lemmatization (optional); we support [[PyMystem]](https://pypi.org/project/pymystem3/).
     * NER parameters:  

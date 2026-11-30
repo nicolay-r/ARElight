@@ -4,13 +4,15 @@ from tqdm import tqdm
 from arelight.doc_provider import CachedFilesDocProvider
 from arelight.run.infer import create_sentence_parser
 from arelight.run.utils import iter_content
+from arelight.utils import init_provider
 
 
 class TestCachedFiles(unittest.TestCase):
 
     def test(self):
 
-        sentence_parser = create_sentence_parser(framework="nltk", language="english")
+        parser_args = create_sentence_parser(framework="nltk", language="english")
+        sentence_parser = init_provider(parser_args["provider"]).parse
         doc_provider = CachedFilesDocProvider(
             filepaths=[
                 "data/responses-d3js-backend-sample-data.csv",
