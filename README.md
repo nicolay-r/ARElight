@@ -62,7 +62,6 @@ iter_opinions = iter_opinions(
         "docs_limit": 1,
         "sentence_parser": create_sentence_parser(framework="nltk", language="english"),
     },
-    predict_table_name="bulk_chain",
     collection_target_func=lambda data_type: f"./output/test_samples-{data_type.name.lower()}",
     # Translate the document text. These kwargs are forwarded to the translator.
     translator_args={
@@ -87,7 +86,7 @@ iter_opinions = iter_opinions(
         },
     },
     writer_args={
-        "writer": "sqlite3",
+        "writer": "tsv",
         "provider": IntPredictProvider,
     },
     batch_size=1,
@@ -116,7 +115,7 @@ python3 -m arelight.run.infer \
     --ner-types "ORG|PERSON|LOC|GPE" \
     --inference-filename "demo/replicate_104.py" \
     --inference-model-name "meta/meta-llama-3-70b-instruct" \
-    --inference-writer "sqlite3" \
+    --inference-writer "tsv" \
     --log-file "arelight.log.txt" \
     -o "output" 
 ```
@@ -161,7 +160,7 @@ Parameters:
     * `API_TOKEN` in `.env` -- API key, loaded with `python-dotenv` inside the inference pipeline. It is not an `inference_args` field.
     * `inference-filename` -- Inference implementation filename. Together with `inference-model-name` this is the `(path, kwargs)` model pair. We use `replicate_104.py` from [nlp-thirdgate](https://github.com/nicolay-r/nlp-thirdgate/blob/master/llm/replicate_104.py) by default
     * `inference-model-name` -- Name of the model, passed as `model_name` inside that pair. For the Replicate provider we use: `meta/meta-llama-3-70b-instruct`
-    * `inference-writer` -- How to save the output results; by default we use `sqlite3` for storing classified results.
+    * `inference-writer` -- How to save the classified results; `tsv` writes a gzipped table.
 * `-o` -- output folder for result collections and demo.
 
 Framework parameters mentioned above as well as their related setups might be omitted.

@@ -83,7 +83,7 @@ def create_infer_parser():
     parser.add_argument("--inference-framework", dest="inference_framework", type=str, default=BULK_CHAIN, choices=[BULK_CHAIN])
     parser.add_argument('--inference-filename', dest="inference_filename", type=str, default=None)
     parser.add_argument('--inference-model-name', dest="inference_model_name", type=str, default=None)
-    parser.add_argument('--inference-writer', dest="inference_writer", type=str, default="sqlite3", choices=["sqlite3", "tsv"])
+    parser.add_argument('--inference-writer', dest="inference_writer", type=str, default="tsv", choices=["tsv"])
     # Common parameters.
     parser.add_argument("--docs-limit", dest="docs_limit", type=int, default=None)
     parser.add_argument("--device-type", dest="device_type", type=str, default="cpu", help="Device type applicable for launching machine learning models", choices=['cpu', 'cuda'])
@@ -122,7 +122,6 @@ if __name__ == '__main__':
     tqdm_log_out = TqdmToLogger(logger) if args.log_file is not None else None
 
     # Other parameters.
-    predict_table_name = "bulk_chain"
     collection_name = setup_collection_name(args.collection_name)
     output_dir = dirname(args.output_template) if dirname(args.output_template) != "" else args.output_template
     collection_target_func = lambda data_type: join(output_dir, "-".join([collection_name, data_type.name.lower()]))
@@ -152,7 +151,6 @@ if __name__ == '__main__':
             "synonyms_filepath": args.synonyms_filepath,
             "sentence_parser": create_sentence_parser(framework=framework, language=language),
         },
-        predict_table_name=predict_table_name,
         collection_target_func=collection_target_func,
         translator_args=translator_args,
         ner_args={

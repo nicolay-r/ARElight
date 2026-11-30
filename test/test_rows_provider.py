@@ -80,7 +80,6 @@ class TestPipelineFromRows(unittest.TestCase):
                     "docs_limit": 1,
                     "sentence_parser": lambda text: [text],
                 },
-                predict_table_name="bulk_chain",
                 collection_target_func=lambda data_type: join(folder, data_type.name.lower()),
                 translator_args=None,
                 ner_args={"provider": _FakeNER(), "obj_filter": None, "chunk_limit": 128},
@@ -89,7 +88,7 @@ class TestPipelineFromRows(unittest.TestCase):
                     "settings": {},
                 },
                 writer_args={
-                    "writer": "sqlite3",
+                    "writer": "tsv",
                 },
             )
 
@@ -100,7 +99,7 @@ class TestPipelineFromRows(unittest.TestCase):
         self.assertNotIn("d3js_collection_name", merged)
         self.assertNotIn("labels_formatter", merged)
         self.assertNotIn("labels_scaler", merged)
-        self.assertTrue(merged["predict_filepath"].endswith(".sqlite"))
+        self.assertTrue(merged["predict_filepath"].endswith(".tsv.gz"))
 
 
 if __name__ == "__main__":

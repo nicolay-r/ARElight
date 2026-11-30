@@ -1,12 +1,6 @@
-import tempfile
 import unittest
-from os.path import join
-
-from arekit.common.data import const
 
 from arelight.predict.provider import IntPredictProvider
-from arelight.predict.writer_sqlite3 import SQLite3PredictWriter
-from arelight.readers.sqlite import SQliteReader
 from arelight.run.infer import attitude_task_kwargs
 
 

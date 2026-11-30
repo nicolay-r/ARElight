@@ -31,7 +31,6 @@ from arelight.pipelines.factory import build_pipeline
 from arelight.pipelines.result import PipelineResult
 from arelight.predict.provider import IntPredictProvider
 from arelight.predict.writer_csv import TsvPredictWriter
-from arelight.predict.writer_sqlite3 import SQLite3PredictWriter
 from arelight.readers.csv_pd import PandasCsvReader
 from arelight.readers.sqlite import SQliteReader
 from arelight.run.utils import iter_group_values, merge_dictionaries
@@ -90,9 +89,8 @@ def __translator_pipeline(translator_args, event_loop):
     ]
 
 
-def create_inference_pipeline(rows_iter, sampling_args, predict_table_name,
-                              collection_target_func, translator_args,
-                              ner_args, inference_args, writer_args=None,
+def create_inference_pipeline(rows_iter, sampling_args, collection_target_func,
+                              translator_args, ner_args, inference_args, writer_args=None,
                               tqdm_log_out=None, batch_size=1, event_loop=None):
 
 
@@ -104,17 +102,14 @@ def create_inference_pipeline(rows_iter, sampling_args, predict_table_name,
 
     predict_extension = {
         "tsv": ".tsv.gz",
-        "sqlite3": ".sqlite"
     }
 
     predict_readers = {
         "tsv": PandasCsvReader(compression='infer'),
-        "sqlite3": SQliteReader(table_name=predict_table_name)
     }
 
     predict_writers = {
         "tsv": TsvPredictWriter(log_out=tqdm_log_out),
-        "sqlite3": SQLite3PredictWriter(table_name=predict_table_name, log_out=tqdm_log_out)
     }
 
     sampling_engines_setup = {
@@ -150,7 +145,7 @@ def create_inference_pipeline(rows_iter, sampling_args, predict_table_name,
     }
 
     writer_args = {} if writer_args is None else writer_args
-    inference_writer = writer_args.get("writer", "sqlite3")
+    inference_writer = writer_args.get("writer", "tsv")
     predict_provider = writer_args.get("provider", IntPredictProvider)
 
     infer_engines_setup = {

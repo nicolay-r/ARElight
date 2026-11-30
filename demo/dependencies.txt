@@ -1,3 +1,2 @@
-source-iter==0.24.2
 arekit==0.25.2
 nltk==3.8.1
