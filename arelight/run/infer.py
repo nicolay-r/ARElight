@@ -91,7 +91,6 @@ def create_infer_parser():
     parser.add_argument("--inference-framework", dest="inference_framework", type=str, default=BULK_CHAIN, choices=[BULK_CHAIN])
     parser.add_argument('--inference-filename', dest="inference_filename", type=str, default=None)
     parser.add_argument('--inference-model-name', dest="inference_model_name", type=str, default=None)
-    parser.add_argument('--inference-writer', dest="inference_writer", type=str, default="tsv", choices=["tsv"])
     # Common parameters.
     parser.add_argument("--docs-limit", dest="docs_limit", type=int, default=None)
     parser.add_argument("--device-type", dest="device_type", type=str, default="cpu", help="Device type applicable for launching machine learning models", choices=['cpu', 'cuda'])
@@ -170,9 +169,6 @@ if __name__ == '__main__':
         inference_args={
             "provider": (args.inference_filename, {"model_name": args.inference_model_name}),
             "settings": attitude_task_kwargs(),
-        },
-        writer_args={
-            "writer": args.inference_writer,
         },
         tqdm_log_out=tqdm_log_out,
         batch_size=args.batch_size,

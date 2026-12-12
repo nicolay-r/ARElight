@@ -1,3 +1,4 @@
+import importlib
 import utils
 import unittest
 from os.path import join
@@ -9,7 +10,18 @@ from arekit.common.data.rows_parser import ParsedSampleRow
 from arelight.arekit.api.data_type import DataType
 from arelight.arekit.parsed_row_service import ParsedSampleRowExtraService
 from arelight.arekit.samples_io import CustomSamplesIO
-from arelight.readers.csv_pd import PandasCsvReader
+from arelight.arekit.storages.pandas_based import PandasBasedRowsStorage
+from arelight.readers.base import BaseReader
+
+
+class _CsvReader(BaseReader):
+
+    def extension(self):
+        return ".csv"
+
+    def read(self, target):
+        pd = importlib.import_module("pandas")
+        return PandasBasedRowsStorage(pd.read_csv(target, sep=","))
 
 
 class TestAREkitIterData(unittest.TestCase):
@@ -19,7 +31,7 @@ class TestAREkitIterData(unittest.TestCase):
 
     def test(self):
         samples_io = CustomSamplesIO(create_target_func=TestAREkitIterData.samples_target_func,
-                                     reader=PandasCsvReader(sep=',', compression=None, custom_extension=".csv"))
+                                     reader=_CsvReader())
         samples_filepath = samples_io.create_target(data_type=DataType.Test)
         samples = samples_io.Reader.read(samples_filepath)
         assert(isinstance(samples, BaseRowsStorage))

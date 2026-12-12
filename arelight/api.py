@@ -26,7 +26,6 @@ from arelight.entity import HighligtedEntitiesFormatter
 from arelight.pipelines.data.annot_pairs_nolabel import create_neutral_annotation_pipeline
 from arelight.pipelines.factory import build_pipeline
 from arelight.pipelines.launcher import LAUNCHERS
-from arelight.readers.csv_pd import PandasCsvReader
 from arelight.readers.sqlite import SQliteReader
 from arelight.run.utils import iter_group_values, merge_dictionaries
 from arelight.samplers.cropped import create_prompted_sample_provider
@@ -91,17 +90,13 @@ def __translator_pipeline(translator_args, event_loop):
 
 
 def create_inference_pipeline(rows_iter, sampling_args, predict_filepath,
-                              translator_args, ner_args, inference_args, writer_args=None,
+                              translator_args, ner_args, inference_args,
                               tqdm_log_out=None, batch_size=1, event_loop=None):
     event_loop = get_event_loop() if event_loop is None else event_loop
     load_dotenv()
     ner_args = resolve_provider(ner_args)
     translator_args = resolve_provider(translator_args)
     inference_args = resolve_provider(inference_args, api_token=os.environ.get("API_TOKEN"))
-
-    predict_readers = {
-        "tsv": PandasCsvReader(compression='infer'),
-    }
 
     sampling_engines_setup = {
         None: {},
@@ -134,13 +129,6 @@ def create_inference_pipeline(rows_iter, sampling_args, predict_filepath,
             chunk_limit=ner_args.get("chunk_limit", 128),
             src_func=lambda text: ner_args.get("src_func", split_by_whitespaces)(text))
     }
-
-    writer_args = {} if writer_args is None else writer_args
-    inference_writer = writer_args.get("writer", "tsv")
-    if isinstance(inference_writer, str):
-        predict_reader = predict_readers[inference_writer]
-    else:
-        predict_reader = writer_args["reader"]
 
     infer_engines_setup = {
         None: {},
@@ -207,7 +195,6 @@ def create_inference_pipeline(rows_iter, sampling_args, predict_filepath,
         # We provide these settings for inference.
         "predict_filepath": predict_filepath,
         "samples_io": sampling_engines_setup["arekit"]["samples_io"],
-        "predict_reader": predict_reader,
         "batch_size": batch_size,
     })
 

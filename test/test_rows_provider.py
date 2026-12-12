@@ -88,9 +88,6 @@ class TestPipelineFromRows(unittest.TestCase):
                     "provider": _FakeLLM(),
                     "settings": {},
                 },
-                writer_args={
-                    "writer": "tsv",
-                },
             )
 
         self.assertFalse(any(type(item).__name__.startswith("D3js") for item in pipeline))
