@@ -10,6 +10,7 @@ from arekit.common.docs.entities_grouping import EntitiesGroupingPipelineItem
 from arekit.common.labels.base import NoLabel
 from arekit.common.labels.scaler.single import SingleLabelScaler
 from arekit.common.pipeline.base import BasePipelineLauncher
+from arekit.common.pipeline.context import PipelineContext
 from arekit.common.synonyms.grouping import SynonymsCollectionValuesGroupingProviders
 from arekit.common.utils import split_by_whitespaces
 from arekit.contrib.utils.data.storages.row_cache import RowCacheStorage
@@ -28,7 +29,6 @@ from arelight.doc_provider import InMemoryRowsDocProvider
 from arelight.entity import HighligtedEntitiesFormatter
 from arelight.pipelines.data.annot_pairs_nolabel import create_neutral_annotation_pipeline
 from arelight.pipelines.factory import build_pipeline
-from arelight.pipelines.result import PipelineResult
 from arelight.predict.writer_csv import TsvPredictWriter
 from arelight.readers.csv_pd import PandasCsvReader
 from arelight.readers.sqlite import SQliteReader
@@ -259,7 +259,7 @@ def iter_opinions(**kwargs):
 
     pipeline_ctx = BasePipelineLauncher.run(
         pipeline=pipeline,
-        pipeline_ctx=PipelineResult(merge_dictionaries(settings)),
+        pipeline_ctx=PipelineContext(merge_dictionaries(settings)),
         has_input=False)
 
     yield from _iter_saved_opinions(pipeline_ctx)

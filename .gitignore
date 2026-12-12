@@ -6,3 +6,5 @@ data/
 output/
 __test/
 _out/
+build
+*egg-info

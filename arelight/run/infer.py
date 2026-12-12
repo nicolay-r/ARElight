@@ -5,10 +5,10 @@ from os.path import basename, dirname as path_dirname, join
 from dotenv import load_dotenv
 
 from arekit.common.pipeline.base import BasePipelineLauncher
+from arekit.common.pipeline.context import PipelineContext
 
 from arelight.api import create_inference_pipeline
 from arelight.const import BULK_CHAIN
-from arelight.pipelines.result import PipelineResult
 from arelight.run.utils import iter_content, merge_dictionaries, NER_TYPES
 from arelight.run.utils_logger import TqdmToLogger, setup_custom_logger
 from arelight.utils import get_event_loop
@@ -180,5 +180,5 @@ if __name__ == '__main__':
     )
 
     # Launch application.
-    BasePipelineLauncher.run(pipeline=pipeline, pipeline_ctx=PipelineResult(merge_dictionaries(settings)),
+    BasePipelineLauncher.run(pipeline=pipeline, pipeline_ctx=PipelineContext(merge_dictionaries(settings)),
                              has_input=False)
