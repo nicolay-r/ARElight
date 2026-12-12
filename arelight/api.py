@@ -4,12 +4,9 @@ from dotenv import load_dotenv
 
 from arekit.common.data import const
 from arekit.common.data.const import ID
-from arekit.common.data.rows_fmt import create_base_column_fmt
-from arekit.common.data.rows_parser import ParsedSampleRow
 from arekit.common.docs.entities_grouping import EntitiesGroupingPipelineItem
 from arekit.common.labels.base import NoLabel
 from arekit.common.labels.scaler.single import SingleLabelScaler
-from arekit.common.pipeline.base import BasePipelineLauncher
 from arekit.common.pipeline.context import PipelineContext
 from arekit.common.synonyms.grouping import SynonymsCollectionValuesGroupingProviders
 from arekit.common.utils import split_by_whitespaces
@@ -20,7 +17,6 @@ from bulk_translate.src.pipeline.translator import MLTextTranslatorPipelineItem
 
 from arelight.arekit.api.data_type import DataType
 from arelight.arekit.indexed_entity import IndexedEntity
-from arelight.arekit.parsed_row_service import ParsedSampleRowExtraService
 from arelight.arekit.samples_io import CustomSamplesIO
 from arelight.arekit.utils_translator import string_terms_to_list
 from arelight.const import BULK_CHAIN
@@ -29,7 +25,7 @@ from arelight.doc_provider import InMemoryRowsDocProvider
 from arelight.entity import HighligtedEntitiesFormatter
 from arelight.pipelines.data.annot_pairs_nolabel import create_neutral_annotation_pipeline
 from arelight.pipelines.factory import build_pipeline
-from arelight.predict.writer_csv import TsvPredictWriter
+from arelight.pipelines.launcher import LAUNCHERS
 from arelight.readers.csv_pd import PandasCsvReader
 from arelight.readers.sqlite import SQliteReader
 from arelight.run.utils import iter_group_values, merge_dictionaries
@@ -97,8 +93,6 @@ def __translator_pipeline(translator_args, event_loop):
 def create_inference_pipeline(rows_iter, sampling_args, predict_filepath,
                               translator_args, ner_args, inference_args, writer_args=None,
                               tqdm_log_out=None, batch_size=1, event_loop=None):
-
-
     event_loop = get_event_loop() if event_loop is None else event_loop
     load_dotenv()
     ner_args = resolve_provider(ner_args)
@@ -107,10 +101,6 @@ def create_inference_pipeline(rows_iter, sampling_args, predict_filepath,
 
     predict_readers = {
         "tsv": PandasCsvReader(compression='infer'),
-    }
-
-    predict_writers = {
-        "tsv": TsvPredictWriter(log_out=tqdm_log_out),
     }
 
     sampling_engines_setup = {
@@ -147,12 +137,9 @@ def create_inference_pipeline(rows_iter, sampling_args, predict_filepath,
 
     writer_args = {} if writer_args is None else writer_args
     inference_writer = writer_args.get("writer", "tsv")
-    predict_provider = writer_args.get("provider")
     if isinstance(inference_writer, str):
-        predict_writer = predict_writers[inference_writer]
         predict_reader = predict_readers[inference_writer]
     else:
-        predict_writer = inference_writer
         predict_reader = writer_args["reader"]
 
     infer_engines_setup = {
@@ -169,9 +156,7 @@ def create_inference_pipeline(rows_iter, sampling_args, predict_filepath,
 
     pipeline = build_pipeline(
         sampling_engines={key: sampling_engines_setup[key] for key in ["arekit"]},
-        infer_engines={key: infer_engines_setup[key] for key in [BULK_CHAIN]},
-        inference_writer=predict_writer,
-        predict_provider=predict_provider)
+        infer_engines={key: infer_engines_setup[key] for key in [BULK_CHAIN]})
 
     # Settings.
     settings = []
@@ -222,44 +207,24 @@ def create_inference_pipeline(rows_iter, sampling_args, predict_filepath,
         # We provide these settings for inference.
         "predict_filepath": predict_filepath,
         "samples_io": sampling_engines_setup["arekit"]["samples_io"],
-        "predict_reader": predict_reader
+        "predict_reader": predict_reader,
+        "batch_size": batch_size,
     })
 
     return pipeline, settings
 
 
-def _iter_saved_opinions(pipeline_ctx):
-    """ Read sampled pairs and the labels written for them. """
-    predict_storage = pipeline_ctx.provide("predict_reader").read(pipeline_ctx.provide("predict_filepath"))
-    samples_io = pipeline_ctx.provide("samples_io")
-    samples = samples_io.Reader.read(samples_io.create_target(data_type=DataType.Test))
-    labels_by_id = {
-        str(row[const.ID]): row["label_uint"]
-        for _, row in predict_storage
-    }
-    column_fmts = [create_base_column_fmt(fmt_type="parser")]
-
-    for _, sample_row in samples:
-        parsed_row = ParsedSampleRow(sample_row, columns_fmts=column_fmts, no_value_func=lambda: None)
-        yield {
-            "id": sample_row.get(const.ID),
-            "doc_id": sample_row.get(const.DOC_ID),
-            "text": sample_row.get(const.TEXT),
-            "source": ParsedSampleRowExtraService.calc("SourceValue", parsed_row=parsed_row),
-            "target": ParsedSampleRowExtraService.calc("TargetValue", parsed_row=parsed_row),
-            "source_type": ParsedSampleRowExtraService.calc("SourceType", parsed_row=parsed_row),
-            "target_type": ParsedSampleRowExtraService.calc("TargetType", parsed_row=parsed_row),
-            "label": labels_by_id.get(str(sample_row.get(const.ID))),
-        }
-
-
 def iter_opinions(**kwargs):
-    """ Run the inference pipeline and yield one opinion per sampled pair. """
+    """ Run the inference pipeline and yield one opinion per sampled pair.
+
+    Batches go through sampling and classification together. The opinions
+    are the launcher output, so nothing is read back from storage.
+    """
     pipeline, settings = create_inference_pipeline(**kwargs)
+    pipeline_ctx = PipelineContext(merge_dictionaries(settings))
 
-    pipeline_ctx = BasePipelineLauncher.run(
+    yield from LAUNCHERS["iter"].run(
         pipeline=pipeline,
-        pipeline_ctx=PipelineContext(merge_dictionaries(settings)),
-        has_input=False)
-
-    yield from _iter_saved_opinions(pipeline_ctx)
+        pipeline_ctx=pipeline_ctx,
+        src_key="doc_ids",
+        batch_size=pipeline_ctx.provide("batch_size"))

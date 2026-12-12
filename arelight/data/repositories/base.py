@@ -31,12 +31,13 @@ class BaseInputRepository(object):
 
     # endregion
 
-    def populate(self, contents_provider, doc_ids, desc="", writer=None, target=None):
+    def populate(self, contents_provider, doc_ids, desc="", writer=None, target=None, on_row=None):
         assert(isinstance(contents_provider, ContentsProvider))
         assert(isinstance(self._storage, BaseRowsStorage))
         assert(isinstance(doc_ids, list))
         assert(isinstance(writer, BaseWriter) or writer is None)
         assert(isinstance(target, str) or target is None)
+        assert(callable(on_row) or on_row is None)
 
         def iter_rows(idle_mode):
             return self._rows_provider.iter_by_rows(
@@ -51,9 +52,15 @@ class BaseInputRepository(object):
         if is_async_write_mode_on:
             writer.open_target(target)
 
+        def handle_row():
+            if is_async_write_mode_on:
+                writer.commit_line(self._storage)
+            if on_row is not None:
+                on_row()
+
         self._storage.fill(lambda idle_mode: iter_rows(idle_mode),
                            columns_provider=self._columns_provider,
-                           row_handler=lambda: writer.commit_line(self._storage) if is_async_write_mode_on else None,
+                           row_handler=handle_row if is_async_write_mode_on or on_row is not None else None,
                            desc=desc)
 
         if is_async_write_mode_on:
