@@ -86,9 +86,6 @@ iter_opinions = iter_opinions(
             }],
         },
     },
-    writer_args={
-        "writer": "tsv",
-    },
     batch_size=1,
 )
 
