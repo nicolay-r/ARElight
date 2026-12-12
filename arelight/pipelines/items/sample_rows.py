@@ -14,6 +14,8 @@ class SampleRowsPipelineItem(BasePipelineItem):
     The source key is ``doc_ids``. Rows stay in memory.
     """
 
+    stage = "sampling"
+
     def __init__(self, rows_provider, storage, **kwargs):
         assert(isinstance(rows_provider, BaseRowProvider))
         assert(isinstance(storage, RowCacheStorage))
@@ -29,25 +31,33 @@ class SampleRowsPipelineItem(BasePipelineItem):
     def apply_core(self, input_data, pipeline_ctx):
         doc_ids = list(input_data)
         pipeline = pipeline_ctx.provide("data_type_pipelines")[DataType.Test]
-        captured = []
-
+        report = pipeline_ctx.provide_or_none("item_progress")
         repo = InputDataSerializationHelper.create_samples_repo(
             keep_labels=False,
             rows_provider=self._rows_provider,
             storage=self._storage)
-
-        def on_row():
-            captured.append(dict(self._storage.RowCache))
-
-        repo.populate(
-            contents_provider=InputTextOpinionProvider(pipeline),
-            doc_ids=doc_ids,
-            desc="sample [{0}]".format(DataType.Test),
-            on_row=on_row)
-
         rows = []
-        for row in captured:
-            row[const.ID] = self.__row_id
-            self.__row_id += 1
-            rows.append(row)
+        total = len(doc_ids)
+
+        for index, doc_id in enumerate(doc_ids):
+            if report is not None:
+                report(index, total)
+            captured = []
+
+            repo.populate(
+                contents_provider=InputTextOpinionProvider(pipeline),
+                doc_ids=[doc_id],
+                desc="sample [{0}]".format(DataType.Test),
+                on_row=lambda: captured.append(dict(self._storage.RowCache)))
+
+            # Workaround for ids.
+            for row in captured:
+                row[const.ID] = self.__row_id
+                self.__row_id += 1
+                rows.append(row)
+
+        # Notify final progress.
+        if report is not None and total:
+            report(total, total)
+
         return rows
