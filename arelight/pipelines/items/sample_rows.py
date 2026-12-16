@@ -30,7 +30,7 @@ class SampleRowsPipelineItem(BasePipelineItem):
 
     def apply_core(self, input_data, pipeline_ctx):
         doc_ids = list(input_data)
-        pipeline = pipeline_ctx.provide("data_type_pipelines")[DataType.Test]
+        pipeline = pipeline_ctx.provide("pipelines")
         report = pipeline_ctx.provide_or_none("item_progress")
         repo = InputDataSerializationHelper.create_samples_repo(
             keep_labels=False,
@@ -47,7 +47,7 @@ class SampleRowsPipelineItem(BasePipelineItem):
             repo.populate(
                 contents_provider=InputTextOpinionProvider(pipeline),
                 doc_ids=[doc_id],
-                desc="sample [{0}]".format(DataType.Test),
+                desc="sample",
                 on_row=lambda: captured.append(dict(self._storage.RowCache)))
 
             # Workaround for ids.

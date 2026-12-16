@@ -113,7 +113,6 @@ def create_inference_pipeline(rows_iter, sampling_args, predict_filepath,
             "storage": RowCacheStorage(
                 force_collect_columns=[const.ENTITIES, const.ENTITY_VALUES, const.ENTITY_TYPES, const.SENT_IND],
                 log_out=tqdm_log_out),
-            "save_labels_func": lambda data_type: data_type != DataType.Test
         }
     }
 
@@ -187,7 +186,7 @@ def create_inference_pipeline(rows_iter, sampling_args, predict_filepath,
             batch_size=batch_size)
 
         settings.append({
-            "data_type_pipelines": {DataType.Test: data_pipeline},
+            "pipelines": data_pipeline,
             "doc_ids": list(doc_provider.iter_doc_ids())
         })
 

@@ -34,5 +34,5 @@ class CustomSamplesIO(BaseSamplesIO):
     def Writer(self):
         return self.__writer
 
-    def create_target(self, data_type):
-        return self.__create_target_func(data_type) + self.__target_extension
+    def create_target(self):
+        return self.__create_target_func() + self.__target_extension

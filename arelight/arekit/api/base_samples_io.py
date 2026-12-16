@@ -14,7 +14,7 @@ class BaseSamplesIO(object):
         """
         raise NotImplementedError()
 
-    def create_target(self, data_type):
+    def create_target(self):
         """ Path for reading/viewing
         """
         raise NotImplementedError()

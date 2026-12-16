@@ -131,7 +131,6 @@ if __name__ == '__main__':
     # Other parameters.
     collection_name = setup_collection_name(args.collection_name)
     output_dir = dirname(args.output_template) if dirname(args.output_template) != "" else args.output_template
-    collection_target_func = lambda data_type: join(output_dir, "-".join([collection_name, data_type.name.lower()]))
 
     ner_types = None if args.ner_types is None else set(args.ner_types.split("|"))
     event_loop = get_event_loop()
@@ -157,7 +156,7 @@ if __name__ == '__main__':
             "docs_limit": args.docs_limit,
             "synonyms_filepath": args.synonyms_filepath,
             "parser": create_sentence_parser(framework=framework, language=language),
-            "collection_target_func": collection_target_func,
+            "collection_target_func": lambda: join(output_dir, collection_name),
         },
         predict_filepath=join(output_dir, "-".join([collection_name, "test"])) + ".tsv.gz",
         translator_args=translator_args,
