@@ -1,11 +1,11 @@
 from arekit.common.data import const
+from arekit.common.data.input.providers.columns.sample import SampleColumnsProvider
 from arekit.common.data.input.providers.rows.base import BaseRowProvider
 from arekit.common.pipeline.items.base import BasePipelineItem
 from arekit.contrib.utils.data.contents.opinions import InputTextOpinionProvider
 from arekit.contrib.utils.data.storages.row_cache import RowCacheStorage
 
 from arelight.arekit.api.base_samples_io import BaseSamplesIO
-from arelight.data.serializer_helper import InputDataSerializationHelper
 
 
 class SampleRowsPipelineItem(BasePipelineItem):
@@ -35,10 +35,10 @@ class SampleRowsPipelineItem(BasePipelineItem):
         doc_ids = list(input_data)
         pipeline = pipeline_ctx.provide("pipelines")
         report = pipeline_ctx.provide_or_none("item_progress")
-        repo = InputDataSerializationHelper.create_samples_repo(
-            keep_labels=False,
-            rows_provider=self._rows_provider,
-            storage=self._storage)
+        columns_provider = SampleColumnsProvider(store_labels=False)
+        columns_provider.set_text_column_names(
+            list(self._rows_provider.TextProvider.iter_columns()))
+        self._rows_provider.set_store_labels(False)
         rows = []
         total = len(doc_ids)
         writer = None if self._samples_io is None else self._samples_io.Writer
@@ -58,11 +58,15 @@ class SampleRowsPipelineItem(BasePipelineItem):
                     if writer is not None:
                         writer.commit_line(self._storage)
 
-                repo.populate(
-                    contents_provider=InputTextOpinionProvider(pipeline),
-                    doc_ids=[doc_id],
-                    desc="sample",
-                    on_row=on_row)
+                self._storage.init_empty(columns_provider=columns_provider)
+                self._storage.fill(
+                    lambda idle_mode, doc_id=doc_id: self._rows_provider.iter_by_rows(
+                        contents_provider=InputTextOpinionProvider(pipeline),
+                        doc_ids_iter=[doc_id],
+                        idle_mode=idle_mode),
+                    columns_provider=columns_provider,
+                    row_handler=on_row,
+                    desc="sample")
 
                 rows.extend(captured)
         finally:

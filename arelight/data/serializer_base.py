@@ -1,10 +1,12 @@
+from arekit.common.data.input.providers.columns.sample import SampleColumnsProvider
 from arekit.common.data.input.providers.rows.samples import BaseSampleRowProvider
 from arekit.common.data.storages.base import BaseRowsStorage
 from arekit.common.pipeline.items.base import BasePipelineItem
+from arekit.contrib.utils.data.contents.opinions import InputTextOpinionProvider
+from arekit.contrib.utils.data.storages.row_cache import RowCacheStorage
 
 from arelight.arekit.api.base_samples_io import BaseSamplesIO
 from arelight.arekit.api.data_type import DataType
-from arelight.data.serializer_helper import InputDataSerializationHelper
 
 
 class BaseSerializerPipelineItem(BasePipelineItem):
@@ -36,37 +38,50 @@ class BaseSerializerPipelineItem(BasePipelineItem):
         assert(isinstance(doc_ids, list) or doc_ids is None)
         assert(doc_ids is not None or data_folding is not None)
 
-        repos = {
-            "sample": InputDataSerializationHelper.create_samples_repo(
-                keep_labels=self._save_labels_func(data_type),
-                rows_provider=self._rows_provider,
-                storage=self._storage),
-        }
+        keep_labels = self._save_labels_func(data_type)
+        columns_provider = SampleColumnsProvider(store_labels=keep_labels)
+        columns_provider.set_text_column_names(
+            list(self._rows_provider.TextProvider.iter_columns()))
+        self._rows_provider.set_store_labels(keep_labels)
 
-        writer_and_targets = {
-            "sample": (self._samples_io.Writer,
-                       self._samples_io.create_target(data_type=data_type)),
-        }
+        if data_folding is None:
+            # Consider only the predefined doc_ids.
+            doc_ids_iter = doc_ids
+        else:
+            # Take particular data_type.
+            doc_ids_iter = data_folding[data_type]
+            # Consider only predefined doc_ids.
+            if doc_ids is not None:
+                doc_ids_iter = set(doc_ids_iter).intersection(doc_ids)
 
-        for description, repo in repos.items():
+        doc_ids = list(doc_ids_iter)
+        writer = self._samples_io.Writer
+        target = self._samples_io.create_target(data_type=data_type)
+        write_rows = writer is not None and target is not None
 
-            if data_folding is None:
-                # Consider only the predefined doc_ids.
-                doc_ids_iter = doc_ids
-            else:
-                # Take particular data_type.
-                doc_ids_iter = data_folding[data_type]
-                # Consider only predefined doc_ids.
-                if doc_ids is not None:
-                    doc_ids_iter = set(doc_ids_iter).intersection(doc_ids)
+        self._storage.init_empty(columns_provider=columns_provider)
+        if write_rows:
+            writer.open_target(target)
 
-            InputDataSerializationHelper.fill_and_write(
-                repo=repo,
-                pipeline=pipeline,
-                doc_ids_iter=doc_ids_iter,
-                desc="{desc} [{data_type}]".format(desc=description, data_type=data_type),
-                writer=writer_and_targets[description][0],
-                target=writer_and_targets[description][1])
+        def handle_row():
+            writer.commit_line(self._storage)
+
+        self._storage.fill(
+            lambda idle_mode: self._rows_provider.iter_by_rows(
+                contents_provider=InputTextOpinionProvider(pipeline),
+                doc_ids_iter=doc_ids,
+                idle_mode=idle_mode),
+            columns_provider=columns_provider,
+            row_handler=handle_row if write_rows else None,
+            desc="sample [{data_type}]".format(data_type=data_type))
+
+        if write_rows:
+            writer.close_target()
+
+        if writer is not None and not isinstance(self._storage, RowCacheStorage):
+            writer.write_all(self._storage, target)
+
+        self._storage.free()
 
     def _handle_iteration(self, data_type_pipelines, data_folding, doc_ids):
         """ Performing data serialization for a particular iteration
