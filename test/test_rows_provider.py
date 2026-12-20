@@ -3,8 +3,8 @@ import unittest
 from os.path import dirname, join, realpath
 
 from arelight.api import _rows_as_dict, create_inference_pipeline
-from arelight.run.infer import iter_rows_from_files
 from arelight.doc_provider import InMemoryRowsDocProvider
+from arelight.run.infer import iter_rows_from_files
 
 
 DATA_DIR = join(dirname(realpath(__file__)), "data")
@@ -79,7 +79,6 @@ class TestPipelineFromRows(unittest.TestCase):
                 sampling_args={
                     "terms_per_context": 50,
                     "docs_limit": 1,
-                    "collection_target_func": lambda data_type: join(folder, data_type.name.lower()),
                 },
                 predict_filepath=predict_filepath,
                 translator_args=None,
@@ -98,6 +97,10 @@ class TestPipelineFromRows(unittest.TestCase):
         self.assertNotIn("labels_formatter", merged)
         self.assertNotIn("labels_scaler", merged)
         self.assertEqual(merged["predict_filepath"], predict_filepath)
+        samples_io = merged["samples_io"]
+        self.assertIsNone(samples_io.create_target())
+        self.assertEqual(samples_io.Reader.extension(), "")
+        self.assertEqual(samples_io.Writer.extension(), "")
 
 
 if __name__ == "__main__":

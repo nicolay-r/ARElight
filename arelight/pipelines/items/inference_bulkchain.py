@@ -3,9 +3,8 @@ import logging
 from arekit.common.data import const
 from arekit.common.pipeline.items.base import BasePipelineItem
 
-from arelight.arekit.api.data_type import DataType
-from arelight.arelight.arelight.run.utils import iter_content
 from arelight.pipelines.opinions import opinion_from_row
+from arelight.utils import iter_content
 
 
 class InferenceBulkChainPipelineItem(BasePipelineItem):

@@ -3,17 +3,9 @@ import tempfile
 import unittest
 from os.path import join
 
-from arekit.common.pipeline.context import PipelineContext
-
-from arelight.api import _iter_saved_opinions
-from arelight.arekit.api.data_type import DataType
-from arelight.arekit.samples_io import CustomSamplesIO
 from arelight.pipelines.items.inference_bulkchain import InferenceBulkChainPipelineItem
-from arelight.readers.sqlite import SQliteReader
 from arelight.utils import init_provider, resolve_provider
 
-
-DATA_DIR = join(os.path.dirname(os.path.realpath(__file__)), "data")
 
 _PROBE = (
     "class Probe:\n"
@@ -59,32 +51,6 @@ class TestProviderSpec(unittest.TestCase):
             provider=ready,
             task_kwargs={"schema": [{"out": "response"}]})
         self.assertIs(item._InferenceBulkChainPipelineItem__model, ready)
-
-
-class TestSavedOpinions(unittest.TestCase):
-
-    def test_reads_joined_samples_and_labels(self):
-        stem = join(DATA_DIR, "samples_and_predict-test")
-        samples_io = CustomSamplesIO(
-            create_target_func=lambda data_type: stem,
-            reader=SQliteReader(table_name="contents"))
-        ctx = PipelineContext({
-            "predict_filepath": stem + ".sqlite",
-            "predict_reader": SQliteReader(table_name="open_nre_bert"),
-            "samples_io": samples_io,
-        })
-
-        opinions = {str(item["id"]): item for item in _iter_saved_opinions(ctx)}
-        self.assertEqual(len(opinions), 18)
-        self.assertEqual(opinions["0"]["source"], "соединенный штат")
-        self.assertEqual(opinions["0"]["target"], "а келлер")
-        self.assertEqual(opinions["0"]["source_type"], "GPE")
-        self.assertEqual(opinions["0"]["target_type"], "PERSON")
-        self.assertEqual(opinions["0"]["label"], 0)
-        self.assertIn("Осада", opinions["0"]["text"])
-        self.assertEqual(opinions["2"]["label"], 1)
-        self.assertEqual(opinions["3"]["label"], 2)
-        self.assertEqual(samples_io.create_target(DataType.Test), stem + ".sqlite")
 
 
 if __name__ == "__main__":

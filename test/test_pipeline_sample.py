@@ -20,7 +20,8 @@ from arekit.contrib.utils.data.storages.row_cache import RowCacheStorage
 from arelight.arekit.api.data_type import DataType
 from arelight.arekit.indexed_entity import IndexedEntity
 from arelight.arekit.samples_io import CustomSamplesIO
-from arelight.data.writers.sqlite_native import SQliteWriter
+from arelight.arekit.storages.memory import InMemoryRowsStorage
+from arelight.data.writers.memory import InMemoryWriter
 from arelight.entity import HighligtedEntitiesFormatter
 from arelight.pipelines.data.annot_pairs_nolabel import create_neutral_annotation_pipeline
 from arelight.pipelines.items.serializer_arekit import AREkitSerializerPipelineItem
@@ -95,8 +96,7 @@ class BertTestSerialization(unittest.TestCase):
                     crop_window=50),
                 save_labels_func=lambda _: False,
                 samples_io=CustomSamplesIO(
-                    create_target_func=lambda data_type: join(utils.TEST_OUT_DIR, "samples", data_type.name.lower()),
-                    writer=SQliteWriter()),
+                    writer=InMemoryWriter(InMemoryRowsStorage())),
                 storage=RowCacheStorage(force_collect_columns=[
                     const.ENTITIES, const.ENTITY_VALUES, const.ENTITY_TYPES, const.SENT_IND
             ]))

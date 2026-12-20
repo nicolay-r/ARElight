@@ -15,7 +15,8 @@ def build_pipeline(sampling_engines=None, infer_engines=None):
         engine = sampling_engines["arekit"]
         pipeline.append(SampleRowsPipelineItem(
             rows_provider=engine["rows_provider"],
-            storage=engine["storage"]))
+            storage=engine["storage"],
+            samples_io=engine.get("samples_io")))
 
     if BULK_CHAIN in infer_engines:
         from arelight.pipelines.items.inference_bulkchain import InferenceBulkChainPipelineItem

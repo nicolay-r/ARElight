@@ -150,7 +150,7 @@ class TestStreamPipeline(unittest.TestCase):
             for sample in kwargs["input_dicts_it"]:
                 yield {const.ID: sample[const.ID], "response": "2"}
 
-        with patch("arelight.pipelines.items.inference_bulkchain.infer_async_batch_it", fake_infer):
+        with patch("arelight.pipelines.items.inference_bulkchain.iter_content", fake_infer):
             opinions = item.apply(input_data=[row], pipeline_ctx=PipelineContext({}))
 
         self.assertEqual(len(opinions), 1)

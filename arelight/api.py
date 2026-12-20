@@ -17,15 +17,16 @@ from bulk_translate.src.pipeline.translator import MLTextTranslatorPipelineItem
 
 from arelight.arekit.indexed_entity import IndexedEntity
 from arelight.arekit.samples_io import CustomSamplesIO
+from arelight.arekit.storages.memory import InMemoryRowsStorage
 from arelight.arekit.utils_translator import string_terms_to_list
 from arelight.const import BULK_CHAIN
-from arelight.data.writers.sqlite_native import SQliteWriter
+from arelight.data.writers.memory import InMemoryWriter
 from arelight.doc_provider import InMemoryRowsDocProvider
 from arelight.entity import HighligtedEntitiesFormatter
 from arelight.pipelines.data.annot_pairs_nolabel import create_neutral_annotation_pipeline
 from arelight.pipelines.factory import build_pipeline
 from arelight.pipelines.launcher import LAUNCHERS
-from arelight.readers.sqlite import SQliteReader
+from arelight.readers.memory import InMemoryReader
 from arelight.run.utils import iter_group_values, merge_dictionaries
 from arelight.samplers.cropped import create_prompted_sample_provider
 from arelight.utils import flatten, get_event_loop, resolve_provider
@@ -96,6 +97,11 @@ def create_inference_pipeline(rows_iter, sampling_args, predict_filepath,
     ner_args = resolve_provider(ner_args)
     translator_args = resolve_provider(translator_args)
     inference_args = resolve_provider(inference_args, api_token=os.environ.get("API_TOKEN"))
+    samples_io_args = {} if sampling_args is None else dict(sampling_args)
+    if samples_io_args.get("reader") is None and samples_io_args.get("writer") is None:
+        storage = InMemoryRowsStorage()
+        samples_io_args["reader"] = InMemoryReader(storage)
+        samples_io_args["writer"] = InMemoryWriter(storage)
 
     sampling_engines_setup = {
         None: {},
@@ -105,10 +111,8 @@ def create_inference_pipeline(rows_iter, sampling_args, predict_filepath,
                 entity_formatter=HighligtedEntitiesFormatter(),
                 is_entity_func=lambda term: isinstance(term, IndexedEntity),
                 entity_group_ind_func=lambda entity: entity.GroupIndex,
-                crop_window=sampling_args.get("terms_per_context", None)),
-            "samples_io": CustomSamplesIO(create_target_func=sampling_args.get("collection_target_func"),
-                                          reader=SQliteReader(table_name="contents"),
-                                          writer=SQliteWriter(table_name="contents")),
+                crop_window=None if sampling_args is None else sampling_args.get("terms_per_context", None)),
+            "samples_io": CustomSamplesIO(**samples_io_args),
             "storage": RowCacheStorage(
                 force_collect_columns=[const.ENTITIES, const.ENTITY_VALUES, const.ENTITY_TYPES, const.SENT_IND],
                 log_out=tqdm_log_out),

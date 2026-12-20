@@ -11,10 +11,10 @@ class CustomSamplesIO(BaseSamplesIO):
             Samples required for machine learning training/inferring.
     """
 
-    def __init__(self, create_target_func, writer=None, reader=None):
+    def __init__(self, create_target_func=None, writer=None, reader=None, **kwargs):
         assert(isinstance(writer, BaseWriter) or writer is None)
         assert(isinstance(reader, BaseReader) or reader is None)
-        assert(callable(create_target_func))
+        assert(callable(create_target_func) or create_target_func is None)
 
         self.__writer = writer
         self.__reader = reader
@@ -34,5 +34,10 @@ class CustomSamplesIO(BaseSamplesIO):
     def Writer(self):
         return self.__writer
 
-    def create_target(self):
-        return self.__create_target_func() + self.__target_extension
+    def create_target(self, **kwargs):
+        if self.__create_target_func is None:
+            return None
+        target = self.__create_target_func()
+        if not self.__target_extension:
+            return target
+        return target + self.__target_extension

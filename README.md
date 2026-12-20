@@ -61,7 +61,6 @@ iter_opinions = iter_opinions(
         "parser": {
             "provider": ("demo/nltk_provider.py", {"language": "english"}),
         },
-        "collection_target_func": lambda: f"./output/test_samples",
     },
     predict_filepath="./output/test_samples-test.tsv.gz",
     # Translate the document text. These kwargs are forwarded to the translator.
