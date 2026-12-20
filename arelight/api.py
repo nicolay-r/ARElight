@@ -15,7 +15,6 @@ from arekit.contrib.utils.synonyms.simple import SimpleSynonymCollection
 from bulk_ner.src.pipeline.item.ner import BasePipelineItem, IdAssigner, NERPipelineItem
 from bulk_translate.src.pipeline.translator import MLTextTranslatorPipelineItem
 
-from arelight.arekit.api.data_type import DataType
 from arelight.arekit.indexed_entity import IndexedEntity
 from arelight.arekit.samples_io import CustomSamplesIO
 from arelight.arekit.utils_translator import string_terms_to_list
