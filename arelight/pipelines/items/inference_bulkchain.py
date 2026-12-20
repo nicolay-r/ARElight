@@ -4,8 +4,8 @@ from arekit.common.data import const
 from arekit.common.pipeline.items.base import BasePipelineItem
 
 from arelight.arekit.api.data_type import DataType
+from arelight.arelight.arelight.run.utils import iter_content
 from arelight.pipelines.opinions import opinion_from_row
-from arelight.utils import infer_async_batch_it
 
 
 class InferenceBulkChainPipelineItem(BasePipelineItem):
@@ -25,9 +25,10 @@ class InferenceBulkChainPipelineItem(BasePipelineItem):
         return True
 
     def __iter_infer(self, samples):
-        data_it = infer_async_batch_it(
+        data_it = iter_content(
             llm=self.__model,
             input_dicts_it=(row for _, row in samples),
+            return_type="record",
             **self.__task_kwargs)
 
         label_column = self.__task_kwargs["schema"][-1]["out"]
