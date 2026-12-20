@@ -4,7 +4,6 @@ from arekit.common.pipeline.items.base import BasePipelineItem
 from arekit.contrib.utils.data.contents.opinions import InputTextOpinionProvider
 from arekit.contrib.utils.data.storages.row_cache import RowCacheStorage
 
-from arelight.arekit.api.data_type import DataType
 from arelight.data.serializer_helper import InputDataSerializationHelper
 
 

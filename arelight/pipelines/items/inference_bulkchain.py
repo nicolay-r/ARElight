@@ -70,8 +70,9 @@ class InferenceBulkChainPipelineItem(BasePipelineItem):
             return self.__handle_data(input_data, notify_progress)
 
         samples_io = pipeline_ctx.provide("samples_io")
-        samples_filepath = pipeline_ctx.provide_or_none("bulkchain_samples_filepath")
-        if samples_filepath is None:
-            samples_filepath = samples_io.create_target(data_type=DataType.Test)
-
-        pipeline_ctx.update("iter_infer", self.__iter_infer(samples_io.Reader.read(samples_filepath)))
+        pipeline_ctx.update(
+            "iter_infer", 
+            self.__iter_infer(
+                samples_io.Reader.read(samples_io.create_target())
+            )
+        )
